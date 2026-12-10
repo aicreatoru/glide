@@ -1,0 +1,122 @@
+<p align="center">
+  <img src="docs/media/glide-logo.svg" width="72" height="72" alt="Glide logo">
+  &nbsp;&nbsp;&nbsp;
+  <a href="https://aicreatoru.com"><img src="glide/web/aicreatoru-logo.png" height="56" alt="AICreatorU"></a>
+</p>
+
+<h1 align="center">Glide</h1>
+
+<p align="center"><b>Make choppy AI video glide.</b><br>
+A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes the stutter from AI-generated clips.</p>
+
+<p align="center">
+  <a href="https://aicreatoru.github.io/glide/"><b>Website &amp; step-by-step guide</b></a> ·
+  <a href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip"><b>Download</b></a> ·
+  <a href="https://aicreatoru.github.io/glide/media/glide-before-after.mp4"><b>Watch the before/after video</b></a>
+</p>
+
+<p align="center">
+  <a href="https://aicreatoru.github.io/glide/media/glide-before-after.mp4"><img src="docs/media/before-after.jpg" alt="A before/after video made by Glide, with the AICreatorU logo. Click to play." width="900"></a><br>
+  <sub>Left: the original AI clip. Right: after Glide. Click to play the video.</sub>
+</p>
+
+---
+
+Many AI video generators produce motion with an uneven rhythm: one frame barely moves, the next jumps
+twice as far, and the pattern repeats every few frames. On screen it reads as a small, constant stutter.
+
+Glide fixes that without regenerating your video:
+
+1. **Measures the motion.** It tracks movement frame by frame with optical flow and finds the repeating rhythm of the stutter in each shot.
+2. **Rebuilds the off-beat frames.** It works out the moment each frame really shows, and replaces only the frames that land at the wrong moment with motion-compensated in-betweens.
+3. **Keeps everything else.** Frame count, frame rate, colour, audio and every on-beat frame are untouched. Scene cuts and deliberate freeze frames are detected and left alone.
+
+Typical result on a 7-second clip: about a quarter of the frames rebuilt, stutters cut by over 90%, done in under 30 seconds on a normal desktop CPU. Clips whose motion is already even are reported as such and left unchanged.
+
+Everything runs on your own computer. Your videos are never uploaded anywhere.
+
+## The app
+
+Drop a video in and Glide shows the result on the same page: drag across the frame to wipe between
+before and after, switch to side by side, and slow playback to ½× or ¼× to see the difference.
+Download the smoothed video, or a ready-to-post **before/after video** (both versions side by side,
+labelled, with the AICreatorU logo).
+
+<p align="center"><img src="docs/media/app.png" alt="Glide's results page" width="680"></p>
+
+## Quick start
+
+You need **Python 3.10+** and **FFmpeg**.
+
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Python | [python.org](https://www.python.org/downloads/) (tick "Add python.exe to PATH") | `brew install python` | usually installed |
+| FFmpeg | `winget install Gyan.FFmpeg` | `brew install ffmpeg` | `sudo apt install ffmpeg` |
+
+Then download Glide (green **Code** button → **Download ZIP**, or `git clone`) and start it:
+
+- **Windows:** double-click **`Glide.bat`**
+- **macOS:** double-click **`Glide.command`** (first time: right-click → Open)
+- **Linux:** run `sh glide.sh`
+
+The [website](https://aicreatoru.github.io/glide/#start) walks through every step, with copy-paste instructions for each system.
+
+The first run installs the two Python packages Glide needs (NumPy and OpenCV). Glide then opens in your browser. Drop a video in, watch the before/after comparison and download the smoothed copy.
+
+Keep the Glide window open while you use it; close it (or press Ctrl+C) to quit. Temporary files are deleted when it closes.
+
+## Command line
+
+```sh
+pip install -r requirements.txt
+
+python -m glide                       # open the app in your browser
+python -m glide clip.mp4              # smooth a file -> clip_glide.mp4
+python -m glide clip.mp4 -o out.mp4   # choose the output path
+python -m glide clip.mp4 --crf 12     # higher quality output (default 16; lower = larger file)
+python -m glide clip.mp4 --compare    # also write clip_glide_before_after.mp4
+python -m glide clip.mp4 --json       # print the result as JSON
+```
+
+App options: `--port 8000` to use a fixed port, `--no-browser` to not open a window.
+
+## Settings
+
+| Environment variable | Default | Meaning |
+|---|---|---|
+| `GLIDE_FFMPEG`, `GLIDE_FFPROBE` | found on PATH | full path to the FFmpeg tools |
+| `GLIDE_MAX_UPLOAD_MB` | 4096 | largest video the app accepts |
+| `GLIDE_FONT` | a system bold font | font file for the before/after video's labels |
+
+## How it works, in more detail
+
+- **Shots.** Scene cuts are found from three signals (luma difference, colour-histogram distance, and how badly optical flow explains the next frame), so the cadence is measured per shot and nothing is blended across a cut. Held frames of three or more are treated as deliberate freezes.
+- **Cadence.** Inside each shot, Glide measures how far each frame moves and finds the repeating pattern (period 2–8 frames). Shots with steady motion, intentional limited animation, or too little motion to measure are left as they are.
+- **Retiming.** The cadence gives the true moment each frame shows. Frames close to an even grid are copied; the rest are synthesised from their two neighbours with bidirectional DIS optical flow and occlusion-aware blending.
+- **Quality gates.** Before rendering, frames with motion too large or too ambiguous to interpolate are kept as they were. After rendering, each new frame is checked again, and any that don't sit cleanly between their neighbours are replaced by the nearest original.
+- **Output.** H.264 (x264, CRF 16 by default) with the original audio, frame rate and colour tags copied over. 10-bit sources stay 10-bit.
+
+## Project layout
+
+```
+glide/
+  __main__.py   app + command line entry point
+  server.py     local web server (127.0.0.1 only)
+  pipeline.py   analyse -> plan -> render, with progress
+  video.py      ffprobe / ffmpeg decoding and encoding
+  metrics.py    per-frame motion and colour measurements
+  detect.py     cuts, freezes, cadence and the retiming plan
+  interp.py     in-between frame synthesis
+  render.py     streams the clip and writes the smoothed copy
+  compare.py    the before/after video
+  web/index.html  the app's page
+docs/           the project website (GitHub Pages)
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE). Glide uses NumPy (BSD), OpenCV (Apache 2.0) and FFmpeg (installed separately).
+
+---
+
+<p align="center">Glide is made by <a href="https://aicreatoru.com"><b>AICreatorU</b></a>. Create AI video at <a href="https://aicreatoru.com">aicreatoru.com</a>.</p>

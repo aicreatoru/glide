@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glide · smooth out choppy AI video</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fea822'/%3E%3Cstop offset='1' stop-color='%2304e7fc'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M6 19c4-8 8-8 10 0s6 8 10 0' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #0a0b0f;
+    --panel: #12141a;
+    --panel-2: #181b23;
+    --line: #232733;
+    --text: #eef0f6;
+    --muted: #8b90a0;
+    --dim: #5d6272;
+    --a: #fea822;
+    --b: #04e7fc;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --grad: linear-gradient(135deg, var(--a), var(--b));
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(254, 168, 34, .12), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(4, 231, 252, .09), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font: 15px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex; flex-direction: column; min-height: 100vh;
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+
+  header { display: flex; align-items: center; justify-content: space-between; padding: 22px 28px; max-width: 1120px; width: 100%; margin: 0 auto; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .logo { width: 36px; height: 36px; border-radius: 11px; background: var(--grad); display: grid; place-items: center; box-shadow: 0 6px 24px rgba(254, 168, 34, .3); }
+  .wordmark { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .by { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 12px; text-decoration: none; transition: opacity .15s; }
+  .by img { height: 30px; width: auto; display: block; }
+  .by:hover { opacity: .85; }
+
+  main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 12px 28px 40px; }
+  .hero { text-align: center; margin: 28px auto 30px; max-width: 720px; }
+  .hero h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.05; letter-spacing: -.035em; margin: 0 0 14px; font-weight: 750; }
+  .hero h1 span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { color: var(--muted); font-size: 17px; margin: 0; }
+
+  .card { background: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0)) , var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .hidden { display: none !important; }
+
+  /* drop zone */
+  .drop { margin: 0 auto; max-width: 760px; padding: 56px 28px; text-align: center; border: 1.5px dashed #2c3140; border-radius: var(--radius); background: var(--panel); transition: border-color .15s, background .15s, transform .15s; cursor: pointer; outline: none; }
+  .drop:hover, .drop:focus-visible { border-color: #46506a; }
+  .drop.over { border-color: var(--a); background: #17140e; transform: scale(1.01); }
+  .drop .icon { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 18px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; }
+  .drop h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.01em; }
+  .drop p { margin: 0; color: var(--muted); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 12px; padding: 11px 18px; font-weight: 600; text-decoration: none; transition: transform .1s, filter .15s, background .15s; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--grad); color: #0a0b0f; box-shadow: 0 8px 26px rgba(254, 168, 34, .28); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.ghost { background: var(--panel-2); border: 1px solid var(--line); }
+  .btn.ghost:hover { background: #1e2230; }
+  .drop .btn { margin-top: 22px; }
+  .formats { font-size: 12.5px; color: var(--dim); margin-top: 14px !important; }
+
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 760px; margin: 26px auto 0; }
+  .step { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(18, 20, 26, .6); }
+  .step b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .step span { color: var(--muted); font-size: 13px; }
+  .step i { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; color: var(--b); margin-bottom: 10px; }
+
+  /* working */
+  .work { max-width: 760px; margin: 0 auto; padding: 34px 32px; }
+  .work-top { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .spinner { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid #2a2f3d; border-top-color: var(--b); animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .fname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stage { color: var(--muted); font-size: 14px; }
+  .bar { height: 10px; border-radius: 999px; background: #1b1f29; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--grad); border-radius: 999px; transition: width .35s ease; }
+  .pct { display: flex; justify-content: space-between; color: var(--dim); font-size: 12.5px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+
+  /* result */
+  .result { padding: 18px; }
+  .result-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 6px 6px 16px; flex-wrap: wrap; }
+  .result-head h2 { margin: 0; font-size: 19px; letter-spacing: -.01em; display: flex; align-items: center; gap: 10px; }
+  .badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: rgba(52, 211, 153, .12); color: var(--ok); border: 1px solid rgba(52, 211, 153, .25); }
+  .actions { display: flex; gap: 10px; }
+
+  .viewer { position: relative; border-radius: 14px; overflow: hidden; background: #000; user-select: none; touch-action: none; }
+  .viewer video { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  .viewer.wipe { cursor: ew-resize; }
+  .viewer.wipe .after { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--pos, 50%)); }
+  .viewer.side { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; aspect-ratio: auto !important; }
+  .viewer.side video { height: auto; }
+  .viewer.side .after { position: static; clip-path: none; }
+  .divider { position: absolute; top: 0; bottom: 0; left: var(--pos, 50%); width: 2px; margin-left: -1px; background: rgba(255,255,255,.9); box-shadow: 0 0 0 1px rgba(0,0,0,.25); pointer-events: none; }
+  .knob { position: absolute; top: 50%; left: 50%; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+  .viewer.side .divider { display: none; }
+  .tag { position: absolute; top: 12px; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 4px 10px; border-radius: 8px; background: rgba(10, 11, 15, .72); backdrop-filter: blur(6px); pointer-events: none; }
+  .tag.l { left: 12px; }
+  .tag.r { right: 12px; }
+  .viewer.side .tag.r { right: 12px; }
+
+  .controls { display: flex; align-items: center; gap: 12px; padding: 14px 6px 4px; flex-wrap: wrap; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); display: grid; place-items: center; flex: none; }
+  .icon-btn:hover { background: #1e2230; }
+  .scrub { flex: 1; min-width: 160px; display: flex; align-items: center; gap: 10px; }
+  .time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 999px; background: #1f2330; outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 0; cursor: pointer; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+  .seg button { border: 0; background: transparent; padding: 6px 11px; border-radius: 9px; font-size: 13px; color: var(--muted); }
+  .seg button.on { background: #2a2f3e; color: var(--text); }
+  .seg-label { font-size: 12px; color: var(--dim); margin-right: -4px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 16px 6px 6px; }
+  .stat { padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-2); }
+  .stat .v { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat .v small { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .stat .k { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .tip { color: var(--dim); font-size: 13px; padding: 10px 6px 4px; }
+  .share { margin: 18px 6px 6px; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); }
+  .share-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .share-head h3 { margin: 0; font-size: 16px; letter-spacing: -.01em; }
+  .share-head p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+  .share video { display: block; width: 100%; border-radius: 10px; background: #000; }
+
+  /* even / error */
+  .note { max-width: 760px; margin: 0 auto; padding: 36px 32px; text-align: center; }
+  .note .big { width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 16px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); }
+  .note h2 { margin: 0 0 8px; font-size: 21px; }
+  .note p { margin: 0 auto 22px; color: var(--muted); max-width: 520px; }
+  .note video { width: 100%; max-height: 52vh; border-radius: 12px; background: #000; margin-bottom: 22px; }
+
+  .banner { max-width: 760px; margin: 0 auto 18px; padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, .35); background: rgba(251, 191, 36, .08); color: #fde68a; font-size: 14px; }
+
+  footer { border-top: 1px solid #161922; }
+  .foot { max-width: 1120px; margin: 0 auto; padding: 22px 28px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 13.5px; }
+  .foot a.cta { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--text); font-weight: 600; padding: 9px 14px; border-radius: 11px; border: 1px solid var(--line); background: var(--panel); transition: border-color .15s, background .15s; }
+  .foot a.cta:hover { border-color: #3a4052; background: var(--panel-2); }
+  .foot a.cta span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .private { display: inline-flex; align-items: center; gap: 8px; }
+  .foot-brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .foot-brand img { height: 24px; width: auto; display: block; }
+
+  @media (max-width: 760px) {
+    header, main, .foot { padding-left: 16px; padding-right: 16px; }
+    .steps { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .viewer.side { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/" aria-label="Glide home">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 32 32"><path d="M5 19c4-8 8-8 11 0s7 8 11 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></svg>
+    </div>
+    <div class="wordmark">Glide</div>
+  </a>
+  <a class="by" href="https://aicreatoru.com" target="_blank" rel="noopener" aria-label="AICreatorU">
+    <span>by</span><img src="/aicreatoru-logo.png" alt="AICreatorU">
+  </a>
+</header>
+
+<main>
+  <div id="banner" class="banner hidden"></div>
+
+  <!-- idle -->
+  <section id="idle">
+    <div class="hero">
+      <h1>Make choppy AI video <span>glide.</span></h1>
+      <p>Glide finds the stutter in AI-generated clips and rebuilds just the frames that cause it. Same length, same frame rate, same audio, smoother motion.</p>
+    </div>
+    <div id="drop" class="drop" tabindex="0" role="button" aria-label="Choose a video to smooth">
+      <div class="icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="url(#ig)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="ig" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fea822"/><stop offset="1" stop-color="#04e7fc"/></linearGradient></defs><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+      </div>
+      <h2>Drop a video here</h2>
+      <p>or choose one from your computer</p>
+      <button class="btn primary" type="button" id="browse">Choose video</button>
+      <p class="formats">MP4, MOV, MKV, WebM or AVI · processed on this computer, never uploaded anywhere</p>
+      <input id="file" type="file" accept="video/*,.mkv" hidden>
+    </div>
+    <div class="steps">
+      <div class="step"><i>1</i><b>Measures the motion</b><span>Tracks movement frame by frame and finds the rhythm of the stutter.</span></div>
+      <div class="step"><i>2</i><b>Rebuilds the off-beat frames</b><span>Replaces only the frames that land at the wrong moment, using optical flow.</span></div>
+      <div class="step"><i>3</i><b>Keeps everything else</b><span>Untouched frames, timing and audio stay exactly as they were.</span></div>
+    </div>
+  </section>
+
+  <!-- working -->
+  <section id="working" class="card work hidden">
+    <div class="work-top">
+      <div class="spinner"></div>
+      <div style="min-width:0">
+        <div class="fname" id="w-name">video.mp4</div>
+        <div class="stage" id="w-stage">Uploading</div>
+      </div>
+    </div>
+    <div class="bar"><div id="w-bar"></div></div>
+    <div class="pct"><span id="w-pct">0%</span><span id="w-elapsed">0:00</span></div>
+  </section>
+
+  <!-- result -->
+  <section id="result" class="card result hidden">
+    <div class="result-head">
+      <h2>Your video is smoother <span class="badge">Done</span></h2>
+      <div class="actions">
+        <button class="btn ghost" id="again" type="button">Smooth another</button>
+        <a class="btn primary" id="download" href="#" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+          Download video
+        </a>
+      </div>
+    </div>
+    <div id="viewer" class="viewer wipe">
+      <video id="v-before" class="before" muted playsinline loop preload="auto"></video>
+      <video id="v-after" class="after" muted playsinline loop preload="auto"></video>
+      <div class="divider"><div class="knob"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0a0b0f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6-6 6 6 6"/><path d="m15 6 6 6-6 6"/></svg></div></div>
+      <div class="tag l">Before</div>
+      <div class="tag r">After · Glide</div>
+    </div>
+    <div class="controls">
+      <button class="icon-btn" id="play" type="button" aria-label="Play">
+        <svg id="i-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+        <svg id="i-pause" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/></svg>
+      </button>
+      <div class="scrub"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="time" id="time">0:00 / 0:00</span></div>
+      <span class="seg-label">Speed</span>
+      <div class="seg" id="speed"><button data-v="1" class="on" type="button">1×</button><button data-v="0.5" type="button">½×</button><button data-v="0.25" type="button">¼×</button></div>
+      <div class="seg" id="mode"><button data-v="wipe" class="on" type="button">Wipe</button><button data-v="side" type="button">Side by side</button></div>
+      <button class="icon-btn" id="mute" type="button" aria-label="Unmute">
+        <svg id="i-muted" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+        <svg id="i-sound" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+      </button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="s-rebuilt">0</div><div class="k">frames rebuilt</div></div>
+      <div class="stat"><div class="v" id="s-hitch">0</div><div class="k">stutters fixed</div></div>
+      <div class="stat"><div class="v" id="s-jitter">0%</div><div class="k">less jitter</div></div>
+      <div class="stat"><div class="v" id="s-time">0s</div><div class="k">processing time</div></div>
+    </div>
+    <div class="tip">Tip: drag across the video to compare, and try ¼× speed to see the difference clearly.</div>
+    <div class="share" id="share">
+      <div class="share-head">
+        <div>
+          <h3>Share the before and after</h3>
+          <p>A side-by-side video of both versions, ready to post.</p>
+        </div>
+        <a class="btn ghost" id="download-compare" href="#" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+          Download before/after
+        </a>
+      </div>
+      <video id="v-compare" controls playsinline muted loop preload="metadata"></video>
+    </div>
+  </section>
+
+  <!-- already even -->
+  <section id="even" class="card note hidden">
+    <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+    <h2>This clip already moves smoothly</h2>
+    <p>Glide didn't find any uneven motion to fix, so there's nothing to change. Your original is fine as it is.</p>
+    <video id="v-even" controls playsinline muted loop></video>
+    <button class="btn primary" type="button" data-again>Try another video</button>
+  </section>
+
+  <!-- error -->
+  <section id="error" class="card note hidden">
+    <div class="big"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round"><path d="M12 8v5"/><path d="M12 16.5v.01"/><circle cx="12" cy="12" r="9.5"/></svg></div>
+    <h2>Glide couldn't process that video</h2>
+    <p id="e-msg">Something went wrong.</p>
+    <button class="btn primary" type="button" data-again>Try another video</button>
+  </section>
+</main>
+
+<footer>
+  <div class="foot">
+    <div class="foot-brand">
+    <a href="https://aicreatoru.com" target="_blank" rel="noopener"><img src="/aicreatoru-logo.png" alt="AICreatorU"></a>
+    <span class="private">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Glide is free and runs on your computer. Your videos stay private.
+    </span>
+    </div>
+    <a class="cta" href="https://aicreatoru.com" target="_blank" rel="noopener">Create AI video at <span>aicreatoru.com</span> →</a>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const sections = ["idle", "working", "result", "even", "error"];
+  const show = name => sections.forEach(s => $(s).classList.toggle("hidden", s !== name));
+  let pollTimer = null, startedAt = 0, current = null;
+
+  // ---- health ---------------------------------------------------------------------------------
+  fetch("/api/health").then(r => r.json()).then(h => {
+    if (!h.ok) {
+      $("banner").textContent = "Glide can't process videos yet: " + h.error + ". See the README for setup.";
+      $("banner").classList.remove("hidden");
+    }
+  }).catch(() => {});
+
+  // ---- choose / drop --------------------------------------------------------------------------
+  const drop = $("drop"), input = $("file");
+  const pick = () => input.click();
+  $("browse").addEventListener("click", e => { e.stopPropagation(); pick(); });
+  drop.addEventListener("click", pick);
+  drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+  input.addEventListener("change", () => { if (input.files[0]) start(input.files[0]); input.value = ""; });
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) start(f); });
+  window.addEventListener("dragover", e => e.preventDefault());
+  window.addEventListener("drop", e => e.preventDefault());
+
+  const fmt = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60); return m + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+  function setProgress(frac, text) {
+    const pct = Math.round(Math.min(1, Math.max(0, frac)) * 100);
+    $("w-bar").style.width = pct + "%";
+    $("w-pct").textContent = pct + "%";
+    if (text) $("w-stage").textContent = text;
+    $("w-elapsed").textContent = fmt((Date.now() - startedAt) / 1000);
+  }
+
+  function start(file) {
+    resetViewer();
+    current = null;
+    startedAt = Date.now();
+    $("w-name").textContent = file.name;
+    show("working");
+    setProgress(0, "Uploading");
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/jobs");
+    xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+    xhr.upload.onprogress = e => { if (e.lengthComputable) setProgress(0.05 * e.loaded / e.total, "Uploading " + Math.round(100 * e.loaded / e.total) + "%"); };
+    xhr.onload = () => {
+      let body = {};
+      try { body = JSON.parse(xhr.responseText); } catch (_) {}
+      if (xhr.status !== 201) return fail(body.error || "The upload failed.");
+      current = body.id;
+      poll();
+    };
+    xhr.onerror = () => fail("The upload failed. Is Glide still running?");
+    xhr.send(file);
+  }
+
+  function poll() {
+    clearTimeout(pollTimer);
+    fetch("/api/jobs/" + current).then(r => r.json()).then(job => {
+      if (job.error && job.state === "error") return fail(job.error);
+      if (job.state === "done") return done(job);
+      if (job.state === "even") return even(job);
+      // upload took the first 5%; the job's own progress fills the rest
+      setProgress(0.05 + 0.95 * (job.progress || 0), job.detail);
+      pollTimer = setTimeout(poll, 400);
+    }).catch(() => { pollTimer = setTimeout(poll, 1200); });
+  }
+
+  function fail(msg) { clearTimeout(pollTimer); $("e-msg").textContent = msg; show("error"); }
+
+  function even(job) {
+    $("v-even").src = "/api/jobs/" + job.id + "/original";
+    show("even");
+  }
+
+  // ---- result viewer --------------------------------------------------------------------------
+  const vb = $("v-before"), va = $("v-after"), viewer = $("viewer");
+  let raf = 0, seeking = false;
+
+  function done(job) {
+    const r = job.result;
+    vb.src = "/api/jobs/" + job.id + "/original";
+    va.src = "/api/jobs/" + job.id + "/result";
+    $("download").href = "/api/jobs/" + job.id + "/download";
+    $("share").classList.toggle("hidden", !r.comparison);
+    if (r.comparison) {
+      $("v-compare").src = "/api/jobs/" + job.id + "/compare";
+      $("download-compare").href = "/api/jobs/" + job.id + "/compare-download";
+    }
+    $("s-rebuilt").innerHTML = r.rebuilt + " <small>/ " + r.frames + "</small>";
+    $("s-hitch").textContent = Math.max(0, r.hitches_before - r.hitches_after);
+    $("s-jitter").textContent = Math.max(0, r.jitter_reduction) + "%";
+    $("s-time").textContent = r.seconds < 60 ? r.seconds.toFixed(0) + "s" : fmt(r.seconds);
+    viewer.style.aspectRatio = r.width + " / " + r.height;
+    setPos(50);
+    show("result");
+    va.addEventListener("loadedmetadata", () => { setPaused(false); }, { once: true });
+  }
+
+  function resetViewer() {
+    cancelAnimationFrame(raf);
+    [vb, va, $("v-even"), $("v-compare")].forEach(v => { v.pause(); v.removeAttribute("src"); v.load(); });
+    setPaused(true, true);
+  }
+
+  function setPaused(p, silent) {
+    $("i-play").classList.toggle("hidden", !p);
+    $("i-pause").classList.toggle("hidden", p);
+    $("play").setAttribute("aria-label", p ? "Play" : "Pause");
+    if (silent) return;
+    if (p) { va.pause(); vb.pause(); cancelAnimationFrame(raf); }
+    else { vb.currentTime = va.currentTime; Promise.all([va.play(), vb.play()]).catch(() => {}); tick(); }
+  }
+
+  function tick() {
+    cancelAnimationFrame(raf);
+    const step = () => {
+      if (!seeking && Math.abs(vb.currentTime - va.currentTime) > 0.04) vb.currentTime = va.currentTime;
+      if (va.duration) {
+        if (!seeking) $("seek").value = Math.round(1000 * va.currentTime / va.duration);
+        $("time").textContent = fmt(va.currentTime) + " / " + fmt(va.duration);
+      }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  const showTime = () => {
+    if (!va.duration) return;
+    if (!seeking) $("seek").value = Math.round(1000 * va.currentTime / va.duration);
+    $("time").textContent = fmt(va.currentTime) + " / " + fmt(va.duration);
+  };
+  va.addEventListener("timeupdate", showTime);
+  va.addEventListener("seeked", showTime);
+  va.addEventListener("loadedmetadata", showTime);
+
+  $("play").addEventListener("click", () => setPaused(!va.paused ? true : false));
+  $("seek").addEventListener("input", e => {
+    seeking = true;
+    if (va.duration) { const t = va.duration * e.target.value / 1000; va.currentTime = t; vb.currentTime = t; $("time").textContent = fmt(t) + " / " + fmt(va.duration); }
+  });
+  $("seek").addEventListener("change", () => { seeking = false; });
+
+  const segs = (id, fn) => $(id).addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    fn(b.dataset.v);
+  });
+  segs("speed", v => { va.playbackRate = vb.playbackRate = Number(v); });
+  segs("mode", v => { viewer.classList.toggle("wipe", v === "wipe"); viewer.classList.toggle("side", v === "side"); });
+
+  $("mute").addEventListener("click", () => {
+    va.muted = !va.muted;
+    $("i-muted").classList.toggle("hidden", !va.muted);
+    $("i-sound").classList.toggle("hidden", va.muted);
+    $("mute").setAttribute("aria-label", va.muted ? "Unmute" : "Mute");
+  });
+
+  function setPos(p) { viewer.style.setProperty("--pos", Math.min(100, Math.max(0, p)) + "%"); }
+  let dragging = false;
+  const posFrom = e => { const r = viewer.getBoundingClientRect(); setPos(100 * (e.clientX - r.left) / r.width); };
+  viewer.addEventListener("pointerdown", e => { if (!viewer.classList.contains("wipe")) return; dragging = true; viewer.setPointerCapture(e.pointerId); posFrom(e); });
+  viewer.addEventListener("pointermove", e => { if (dragging) posFrom(e); else if (e.pointerType === "mouse" && viewer.classList.contains("wipe") && e.buttons === 0) posFrom(e); });
+  viewer.addEventListener("pointerup", () => { dragging = false; });
+
+  document.querySelectorAll("[data-again]").forEach(b => b.addEventListener("click", again));
+  $("again").addEventListener("click", again);
+  function again() { clearTimeout(pollTimer); resetViewer(); show("idle"); }
+
+  document.addEventListener("keydown", e => {
+    if ($("result").classList.contains("hidden") || e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); setPaused(!va.paused); }
+  });
+})();
+</script>
+</body>
+</html>

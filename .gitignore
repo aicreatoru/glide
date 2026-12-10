@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+!docs/**/*.mp4
+.DS_Store
+Thumbs.db

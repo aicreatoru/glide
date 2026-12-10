@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glide · Make choppy AI video glide · by AICreatorU</title>
+<meta name="description" content="Glide is a free tool from AICreatorU that removes the stutter from AI-generated video. It rebuilds only the frames that land at the wrong moment, and runs on your own computer.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Glide: make choppy AI video glide">
+<meta property="og:description" content="A free tool from AICreatorU that removes the stutter from AI-generated video. Runs on your computer.">
+<meta property="og:url" content="https://aicreatoru.github.io/glide/">
+<meta property="og:image" content="https://aicreatoru.github.io/glide/media/before-after.jpg">
+<meta property="og:video" content="https://aicreatoru.github.io/glide/media/glide-before-after.mp4">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/glide-logo.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #0a0b0f; --panel: #12141a; --panel-2: #181b23; --line: #232733;
+    --text: #eef0f6; --muted: #8b90a0; --dim: #5d6272;
+    --a: #fea822; --b: #04e7fc; --grad: linear-gradient(135deg, var(--a), var(--b));
+    --radius: 18px; --max: 1080px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--text);
+    background:
+      radial-gradient(1200px 640px at 10% -10%, rgba(254, 168, 34, .12), transparent 60%),
+      radial-gradient(1000px 560px at 110% 0%, rgba(4, 231, 252, .09), transparent 60%),
+      var(--bg);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+  .grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  code, kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; }
+  :not(pre) > code { background: var(--panel-2); border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+  kbd { background: var(--panel-2); border: 1px solid #343a4a; border-bottom-width: 2px; padding: 0 6px; border-radius: 6px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; backdrop-filter: blur(12px); background: rgba(10, 11, 15, .72); border-bottom: 1px solid #151821; }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .brand img.g { width: 34px; height: 34px; border-radius: 10px; }
+  .brand b { font-size: 21px; letter-spacing: -.02em; }
+  .brand .by { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12px; padding-left: 12px; margin-left: 2px; border-left: 1px solid var(--line); }
+  .brand .by img { height: 24px; }
+  .links { display: flex; align-items: center; gap: 22px; font-size: 14.5px; }
+  .links a { text-decoration: none; color: var(--muted); transition: color .15s; }
+  .links a:hover { color: var(--text); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; border-radius: 12px; padding: 12px 20px; font-weight: 650; text-decoration: none; border: 0; cursor: pointer; font-size: 15px; transition: filter .15s, background .15s, transform .1s; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: var(--grad); color: #0a0b0f; box-shadow: 0 10px 30px rgba(254, 168, 34, .25); }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ghost { background: var(--panel-2); border: 1px solid var(--line); color: var(--text); }
+  .btn.ghost:hover { background: #1f2330; }
+  .btn.small { padding: 8px 14px; font-size: 14px; border-radius: 10px; }
+
+  /* hero */
+  .hero { text-align: center; padding-top: 72px; padding-bottom: 34px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); background: rgba(18, 20, 26, .7); padding: 5px 12px; border-radius: 999px; margin-bottom: 22px; }
+  .eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--b); box-shadow: 0 0 10px var(--b); }
+  h1 { font-size: clamp(38px, 6.4vw, 68px); line-height: 1.02; letter-spacing: -.04em; margin: 0 0 18px; font-weight: 780; }
+  .lead { color: var(--muted); font-size: clamp(17px, 2vw, 19.5px); max-width: 680px; margin: 0 auto 30px; }
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .platforms { color: var(--dim); font-size: 13.5px; margin-top: 16px; }
+
+  /* video */
+  .demo { margin: 34px auto 0; max-width: 1000px; }
+  .frame { border-radius: 20px; padding: 10px; background: linear-gradient(135deg, rgba(254,168,34,.35), rgba(4,231,252,.35)); box-shadow: 0 40px 120px rgba(0,0,0,.5); }
+  .frame video { display: block; width: 100%; border-radius: 12px; background: #000; }
+  .demo-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: 14px; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; border-radius: 9px; font: inherit; font-size: 13.5px; cursor: pointer; }
+  .seg button.on { background: #2a2f3e; color: var(--text); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
+  .stat { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(18, 20, 26, .75); }
+  .stat b { display: block; font-size: 26px; letter-spacing: -.02em; color: var(--text); }
+  .stat:nth-child(odd) b { color: var(--a); }
+  .stat:nth-child(even) b { color: var(--b); }
+  .stat span { color: var(--muted); font-size: 13.5px; }
+
+  section { padding: 84px 0 0; scroll-margin-top: 70px; }
+  .kicker { color: var(--a); font-weight: 650; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+  h2 { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; letter-spacing: -.03em; margin: 0 0 14px; }
+  .sub { color: var(--muted); max-width: 700px; margin: 0 0 34px; font-size: 17px; }
+
+  /* what it does */
+  .problem { display: grid; grid-template-columns: 1.05fr 1fr; gap: 28px; align-items: center; margin-bottom: 30px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .beats { display: flex; flex-direction: column; gap: 18px; }
+  .beat-row { display: grid; grid-template-columns: 92px 1fr; gap: 14px; align-items: center; font-size: 13.5px; color: var(--muted); }
+  .track { position: relative; height: 34px; border-radius: 10px; background: #0d0f14; border: 1px solid var(--line); }
+  .tick { position: absolute; top: 7px; width: 4px; height: 20px; margin-left: -2px; border-radius: 3px; }
+  .tick.bad { background: #f87171; z-index: 1; }
+  .tick.good { background: var(--b); }
+  .tick.kept { background: #c9ccd6; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--dim); margin-top: 6px; }
+  .legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .feature h3 { margin: 12px 0 6px; font-size: 17.5px; letter-spacing: -.01em; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+  .ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--line); }
+  .points { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 26px; margin-top: 26px; color: var(--muted); font-size: 15px; }
+  .points div { display: flex; gap: 10px; }
+  .points div::before { content: "✓"; color: var(--b); font-weight: 700; }
+
+  /* steps */
+  .steps { counter-reset: s; display: flex; flex-direction: column; gap: 16px; }
+  .step { display: grid; grid-template-columns: 52px 1fr; gap: 18px; padding: 24px; }
+  .num { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-weight: 750; font-size: 18px; color: #0a0b0f; background: var(--grad); }
+  .step h3 { margin: 6px 0 8px; font-size: 19px; letter-spacing: -.01em; }
+  .step p { margin: 0 0 10px; color: var(--muted); }
+  .step p:last-child { margin-bottom: 0; }
+  .step ol, .step ul { margin: 6px 0 10px; padding-left: 20px; color: var(--muted); }
+  .step li { margin: 4px 0; }
+  .note { font-size: 14px; color: var(--dim); }
+  .os { display: inline-flex; padding: 3px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line); margin-bottom: 18px; }
+  .os button { border: 0; background: transparent; color: var(--muted); padding: 7px 16px; border-radius: 9px; font: inherit; font-size: 14.5px; cursor: pointer; }
+  .os button.on { background: #2a2f3e; color: var(--text); }
+  [data-os] { display: none; }
+  body.os-win [data-os~="win"], body.os-mac [data-os~="mac"], body.os-linux [data-os~="linux"] { display: block; }
+  li[data-os] { display: none; }
+  body.os-win li[data-os~="win"], body.os-mac li[data-os~="mac"], body.os-linux li[data-os~="linux"] { display: list-item; }
+  .cmd { display: flex; align-items: center; gap: 10px; background: #0b0d12; border: 1px solid var(--line); border-radius: 11px; padding: 10px 10px 10px 16px; margin: 10px 0; max-width: 620px; }
+  .cmd code { flex: 1; color: #e8eaf2; white-space: pre-wrap; word-break: break-all; }
+  .cmd code::before { content: "$ "; color: var(--dim); }
+  .copy { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 12.5px; cursor: pointer; }
+  .copy:hover { color: var(--text); }
+  .shot { margin-top: 14px; border-radius: 14px; border: 1px solid var(--line); max-width: 100%; display: block; }
+
+  /* faq */
+  .faq { display: flex; flex-direction: column; gap: 10px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 4px 20px; }
+  summary { cursor: pointer; list-style: none; padding: 14px 0; font-weight: 620; display: flex; justify-content: space-between; gap: 16px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--muted); font-size: 20px; line-height: 1; }
+  details[open] summary::after { content: "–"; }
+  details p, details ul { color: var(--muted); margin: 0 0 16px; }
+  details ul { padding-left: 20px; }
+
+  /* closing */
+  .closing { margin: 96px 0 0; padding: 48px 32px; text-align: center; border-radius: 24px; border: 1px solid var(--line); background: radial-gradient(600px 240px at 50% 0%, rgba(254, 168, 34, .14), transparent 70%), var(--panel); }
+  .closing img { height: 46px; margin-bottom: 18px; }
+  .closing h2 { margin-bottom: 10px; }
+  .closing p { color: var(--muted); margin: 0 auto 24px; max-width: 560px; }
+
+  footer { margin-top: 80px; border-top: 1px solid #151821; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 26px 0 34px; color: var(--dim); font-size: 14px; }
+  .foot a { color: var(--muted); text-decoration: none; }
+  .foot a:hover { color: var(--text); }
+  .foot .l { display: flex; align-items: center; gap: 14px; }
+  .foot .l img { height: 24px; }
+  .foot .r { display: flex; gap: 20px; }
+
+  @media (max-width: 860px) {
+    .links a:not(.btn) { display: none; }
+    .brand .by { display: none; }
+    .problem, .features, .points { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .step { grid-template-columns: 1fr; gap: 10px; }
+  }
+</style>
+</head>
+<body class="os-win">
+
+<nav>
+  <div class="wrap nav">
+    <a class="brand" href="#top">
+      <img class="g" src="media/glide-logo.svg" alt="">
+      <b>Glide</b>
+      <span class="by">by <img src="media/aicreatoru-logo.png" alt="AICreatorU"></span>
+    </a>
+    <div class="links">
+      <a href="#what">What it does</a>
+      <a href="#start">Get started</a>
+      <a href="#use">How to use</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/aicreatoru/glide">GitHub</a>
+      <a class="btn primary small" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero wrap" id="top">
+  <div class="eyebrow"><i></i> Free · open source · runs on your computer</div>
+  <h1>Make choppy AI video <span class="grad">glide.</span></h1>
+  <p class="lead">AI video often stutters: one frame barely moves, the next jumps twice as far. Glide finds that rhythm and rebuilds only the frames that land at the wrong moment, so motion flows evenly. No re-generating, no uploads.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+      Download Glide, free
+    </a>
+    <a class="btn ghost" href="#start">How to set it up</a>
+  </div>
+  <div class="platforms">Windows · macOS · Linux</div>
+
+  <div class="demo">
+    <div class="frame">
+      <video id="demo" src="media/glide-before-after.mp4" poster="media/before-after.jpg" autoplay muted loop playsinline preload="auto" aria-label="Before and after video: the original clip on the left, the Glide version on the right"></video>
+    </div>
+    <div class="demo-bar">
+      <span><b style="color:var(--text)">Left:</b> the original AI clip. <b style="color:var(--a)">Right:</b> after Glide. Slow it down to see the stutter disappear.</span>
+      <div class="seg" id="speed" role="group" aria-label="Playback speed">
+        <button type="button" data-v="1" class="on">1×</button>
+        <button type="button" data-v="0.5">½×</button>
+        <button type="button" data-v="0.25">¼×</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>41 / 169</b><span>frames rebuilt</span></div>
+      <div class="stat"><b>35 → 3</b><span>stutters</span></div>
+      <div class="stat"><b>73%</b><span>less jitter</span></div>
+      <div class="stat"><b>22 s</b><span>on a desktop CPU</span></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- WHAT IT DOES -->
+  <section id="what">
+    <div class="kicker">What it does</div>
+    <h2>It fixes the timing, not the picture</h2>
+    <p class="sub">Many AI video generators produce frames at uneven moments in time. Each frame looks fine on its own, but played in sequence the motion lurches in a repeating pattern. Glide corrects the timing of just those frames.</p>
+
+    <div class="problem">
+      <div class="card">
+        <div class="beats">
+          <div class="beat-row"><span>Original</span>
+            <div class="track" id="t-before"></div></div>
+          <div class="beat-row"><span>With Glide</span>
+            <div class="track" id="t-after"></div></div>
+        </div>
+        <div class="legend">
+          <span style="--c:#f87171">frame at the wrong moment</span>
+          <span style="--c:#c9ccd6">frame kept as is</span>
+          <span style="--c:#04e7fc">frame rebuilt by Glide</span>
+        </div>
+      </div>
+      <div>
+        <p style="color:var(--muted);margin:0 0 14px">Each mark is one frame, placed at the moment in time it actually shows. In the original, frames bunch up and then leave gaps: that's the stutter you see.</p>
+        <p style="color:var(--muted);margin:0">Glide keeps every frame that's already in the right place and rebuilds the rest as true in-between frames, so they land evenly. The video keeps the same length, frame rate and audio.</p>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="card feature">
+        <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fea822" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+        <h3>1. Measures the motion</h3>
+        <p>Tracks movement frame by frame with optical flow and finds the repeating rhythm of the stutter in each shot.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#04e7fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/><path d="M10 12h4"/></svg></div>
+        <h3>2. Rebuilds off-beat frames</h3>
+        <p>Works out when each frame should have been, and replaces only the misplaced ones with motion-matched in-betweens.</p>
+      </div>
+      <div class="card feature">
+        <div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9ccd6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>3. Leaves the rest alone</h3>
+        <p>On-beat frames, scene cuts, deliberate freeze frames, colour and audio are kept exactly as they were.</p>
+      </div>
+    </div>
+
+    <div class="points">
+      <div>Free and open source (MIT license)</div>
+      <div>Runs on your computer; videos are never uploaded</div>
+      <div>No GPU needed: a few seconds per second of video</div>
+      <div>Checks every rebuilt frame and keeps the original if it isn't cleaner</div>
+      <div>Tells you when a clip is already smooth, instead of changing it</div>
+      <div>Makes a side-by-side before/after video, ready to post</div>
+    </div>
+  </section>
+
+  <!-- GET STARTED -->
+  <section id="start">
+    <div class="kicker">Get started</div>
+    <h2>Set it up in about five minutes</h2>
+    <p class="sub">You only do this once. Pick your computer:</p>
+
+    <div class="os" id="os" role="group" aria-label="Operating system">
+      <button type="button" data-os-pick="win" class="on">Windows</button>
+      <button type="button" data-os-pick="mac">Mac</button>
+      <button type="button" data-os-pick="linux">Linux</button>
+    </div>
+
+    <div class="steps">
+      <div class="card step">
+        <div class="num">1</div>
+        <div>
+          <h3>Install Python</h3>
+          <div data-os="win">
+            <p>Download Python from <a href="https://www.python.org/downloads/">python.org/downloads</a> and run the installer.</p>
+            <p><b style="color:var(--text)">Important:</b> on the first screen of the installer, tick <b style="color:var(--text)">"Add python.exe to PATH"</b>, then click Install Now.</p>
+          </div>
+          <div data-os="mac">
+            <p>Download Python from <a href="https://www.python.org/downloads/">python.org/downloads</a> and run the installer. Or, if you use Homebrew:</p>
+            <div class="cmd"><code>brew install python</code><button class="copy" type="button">Copy</button></div>
+          </div>
+          <div data-os="linux">
+            <p>Most Linux systems already have Python 3.10 or newer. If not, install it with your package manager, for example:</p>
+            <div class="cmd"><code>sudo apt install python3 python3-pip</code><button class="copy" type="button">Copy</button></div>
+          </div>
+          <p class="note">Glide needs Python 3.10 or newer.</p>
+        </div>
+      </div>
+
+      <div class="card step">
+        <div class="num">2</div>
+        <div>
+          <h3>Install FFmpeg</h3>
+          <p>FFmpeg is the free video tool Glide uses to read and write video files.</p>
+          <div data-os="win">
+            <p>Open the Start menu, type <b style="color:var(--text)">Terminal</b>, open it, and paste:</p>
+            <div class="cmd"><code>winget install Gyan.FFmpeg</code><button class="copy" type="button">Copy</button></div>
+            <p class="note">Press Enter, accept the prompt, and wait for it to finish. Then close the Terminal window.</p>
+          </div>
+          <div data-os="mac">
+            <p>With <a href="https://brew.sh">Homebrew</a> installed, open Terminal and run:</p>
+            <div class="cmd"><code>brew install ffmpeg</code><button class="copy" type="button">Copy</button></div>
+          </div>
+          <div data-os="linux">
+            <div class="cmd"><code>sudo apt install ffmpeg</code><button class="copy" type="button">Copy</button></div>
+            <p class="note">On Fedora: <code>sudo dnf install ffmpeg</code>. On Arch: <code>sudo pacman -S ffmpeg</code>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card step">
+        <div class="num">3</div>
+        <div>
+          <h3>Download Glide</h3>
+          <p><a class="btn primary small" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download Glide (.zip)</a></p>
+          <p>Unzip it anywhere you like, for example your Desktop or Documents. You'll get a folder called <code>glide-main</code>.</p>
+          <p class="note">Prefer Git? <code>git clone https://github.com/aicreatoru/glide.git</code></p>
+        </div>
+      </div>
+
+      <div class="card step">
+        <div class="num">4</div>
+        <div>
+          <h3>Start Glide</h3>
+          <div data-os="win">
+            <p>Open the <code>glide-main</code> folder and double-click <b style="color:var(--text)">Glide.bat</b>.</p>
+            <p class="note">If Windows shows "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>. That appears for any script downloaded from the internet.</p>
+          </div>
+          <div data-os="mac">
+            <p>Open the <code>glide-main</code> folder and double-click <b style="color:var(--text)">Glide.command</b>.</p>
+            <p class="note">The first time, macOS may say it's from an unidentified developer: right-click the file, choose <b>Open</b>, then <b>Open</b> again. Or in Terminal: <code>cd</code> into the folder and run <code>sh glide.sh</code>.</p>
+          </div>
+          <div data-os="linux">
+            <p>In a terminal, inside the <code>glide-main</code> folder:</p>
+            <div class="cmd"><code>sh glide.sh</code><button class="copy" type="button">Copy</button></div>
+          </div>
+          <p>The first time, Glide installs two small Python packages it needs (NumPy and OpenCV). This takes a minute. Then Glide opens in your web browser.</p>
+          <p class="note">Keep the small Glide window open while you use it. Close it when you're done.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW TO USE -->
+  <section id="use">
+    <div class="kicker">How to use it</div>
+    <h2>Drop in a clip, get a smoother one back</h2>
+    <p class="sub">Glide opens as a page in your browser. Everything happens on your computer.</p>
+
+    <div class="steps">
+      <div class="card step">
+        <div class="num">1</div>
+        <div>
+          <h3>Drop your video in</h3>
+          <p>Drag a video onto the Glide page, or click <b style="color:var(--text)">Choose video</b>. MP4, MOV, MKV, WebM and AVI all work.</p>
+        </div>
+      </div>
+      <div class="card step">
+        <div class="num">2</div>
+        <div>
+          <h3>Wait a few seconds</h3>
+          <p>A progress bar shows Glide measuring the motion, rebuilding the off-beat frames, then making your before/after video. A 7-second clip takes about 20–30 seconds on a typical computer.</p>
+        </div>
+      </div>
+      <div class="card step">
+        <div class="num">3</div>
+        <div>
+          <h3>Compare before and after</h3>
+          <p>The result opens on the same page. Drag across the video to wipe between the original and the smoothed version, switch to <b style="color:var(--text)">Side by side</b>, and try <b style="color:var(--text)">¼×</b> speed to see the difference clearly.</p>
+          <img class="shot" src="media/app.png" alt="Glide's results page with the before/after wipe comparison" loading="lazy" width="678" height="477">
+        </div>
+      </div>
+      <div class="card step">
+        <div class="num">4</div>
+        <div>
+          <h3>Download</h3>
+          <ul>
+            <li><b style="color:var(--text)">Download video</b>: the smoothed clip, same length, frame rate and audio as your original.</li>
+            <li><b style="color:var(--text)">Download before/after</b>: both versions side by side, labelled, ready to share.</li>
+          </ul>
+          <p class="note">If your clip already moves evenly, Glide tells you so and doesn't change it.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq">
+    <div class="kicker">Questions</div>
+    <h2>Good to know</h2>
+    <div class="faq" style="margin-top:26px">
+      <details>
+        <summary>Is Glide really free?</summary>
+        <p>Yes. It's open source under the MIT license, made by <a href="https://aicreatoru.com">AICreatorU</a>. No account, no watermark on your smoothed video, no limits.</p>
+      </details>
+      <details>
+        <summary>Does it upload my videos anywhere?</summary>
+        <p>No. Glide runs a small private web page on your own computer (at an address starting with <code>127.0.0.1</code>). Your videos never leave your machine, and Glide's temporary files are deleted when you close it.</p>
+      </details>
+      <details>
+        <summary>Does it re-generate or change my video?</summary>
+        <p>No. It keeps the original frames that are already in the right place, which is usually most of them, and rebuilds only the frames that land at the wrong moment from their neighbours. Nothing new is invented. Scene cuts and intentional freeze frames are left alone.</p>
+      </details>
+      <details>
+        <summary>Is this the same as raising the frame rate or bitrate?</summary>
+        <p>Neither. Bitrate controls how much detail survives compression, and a higher frame rate adds frames. Glide keeps the same number of frames and fixes when they happen, which is what makes motion look smooth.</p>
+      </details>
+      <details>
+        <summary>Which videos does it help?</summary>
+        <p>AI-generated clips whose motion lurches in a repeating pattern: a camera move or a walking character that seems to hiccup every few frames. Clips that already move evenly, stills, and very slow scenes won't change much, and Glide will tell you when there's nothing to fix.</p>
+      </details>
+      <details>
+        <summary>How long does it take? Do I need a graphics card?</summary>
+        <p>No graphics card is needed. On a typical desktop, Glide takes roughly 3–4 seconds per second of 720p video. Longer or higher-resolution clips take proportionally longer.</p>
+      </details>
+      <details>
+        <summary>It says "Glide needs Python" or "Glide needs FFmpeg"</summary>
+        <ul>
+          <li>Install the missing piece (steps 1 and 2 above), then <b>close the Glide window and start it again</b>. New installs only take effect in new windows.</li>
+          <li>Windows: if Python still isn't found, re-run the Python installer, choose <b>Modify</b>, and make sure "Add Python to environment variables" is ticked.</li>
+        </ul>
+      </details>
+      <details>
+        <summary>Can I use it from the command line?</summary>
+        <p>Yes. From the Glide folder:</p>
+        <div class="cmd"><code>python -m glide my-clip.mp4 --compare</code><button class="copy" type="button">Copy</button></div>
+        <p>This writes <code>my-clip_glide.mp4</code> and <code>my-clip_glide_before_after.mp4</code>. See the <a href="https://github.com/aicreatoru/glide#command-line">README</a> for all options.</p>
+      </details>
+    </div>
+  </section>
+
+  <div class="closing">
+    <a href="https://aicreatoru.com"><img src="media/aicreatoru-logo.png" alt="AICreatorU"></a>
+    <h2>Made by AICreatorU</h2>
+    <p>Glide is a free tool from AICreatorU, where you can create AI images, video and music in one place.</p>
+    <div class="cta">
+      <a class="btn primary" href="https://aicreatoru.com">Create AI video at aicreatoru.com</a>
+      <a class="btn ghost" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download Glide</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div class="l"><a href="https://aicreatoru.com"><img src="media/aicreatoru-logo.png" alt="AICreatorU"></a><span>Glide · MIT license</span></div>
+    <div class="r">
+      <a href="https://github.com/aicreatoru/glide">GitHub</a>
+      <a href="https://github.com/aicreatoru/glide/blob/main/LICENSE">License</a>
+      <a href="https://aicreatoru.com">aicreatoru.com</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // playback speed for the demo video
+  const v = document.getElementById("demo");
+  document.getElementById("speed").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    document.querySelectorAll("#speed button").forEach(x => x.classList.toggle("on", x === b));
+    v.playbackRate = Number(b.dataset.v);
+    if (v.paused) v.play().catch(() => {});
+  });
+
+  // operating-system tabs, preselected from the visitor's platform
+  const setOS = os => {
+    document.body.classList.remove("os-win", "os-mac", "os-linux");
+    document.body.classList.add("os-" + os);
+    document.querySelectorAll("#os button").forEach(b => b.classList.toggle("on", b.dataset.osPick === os));
+  };
+  const ua = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent;
+  setOS(/mac/i.test(ua) ? "mac" : /linux|x11/i.test(ua) && !/android/i.test(ua) ? "linux" : "win");
+  document.getElementById("os").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOS(b.dataset.osPick); });
+
+  // copy buttons
+  document.querySelectorAll(".copy").forEach(btn => btn.addEventListener("click", () => {
+    const text = btn.parentElement.querySelector("code").textContent;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "Copied"; setTimeout(() => (btn.textContent = "Copy"), 1400);
+    }).catch(() => {});
+  }));
+
+  // the timing diagram: uneven 4-frame cadence before, even spacing after
+  // an exaggerated version of the typical 4-frame rhythm, so every frame stays visible
+  const N = 17, pattern = [0.9, 1.9, 0.25, 0.95];
+  const before = [0]; for (let i = 1; i < N; i++) before.push(before[i - 1] + pattern[(i - 1) % 4]);
+  const span = before[N - 1];
+  const place = (id, xs, kind) => {
+    const t = document.getElementById(id);
+    xs.forEach((x, i) => {
+      const d = document.createElement("div");
+      d.className = "tick " + kind(i);
+      d.style.left = (4 + 92 * x / span) + "%";
+      t.appendChild(d);
+    });
+  };
+  const even = Array.from({ length: N }, (_, i) => span * i / (N - 1));
+  const onGrid = before.map((x, i) => Math.abs(x - even[i]) < span / (N - 1) * 0.25);
+  place("t-before", before, i => onGrid[i] ? "kept" : "bad");
+  place("t-after", even, i => onGrid[i] ? "kept" : "good");
+})();
+</script>
+</body>
+</html>
