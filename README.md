@@ -12,6 +12,7 @@ A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes th
 <p align="center">
   <a href="https://aicreatoru.github.io/glide/"><b>Website &amp; step-by-step guide</b></a> ·
   <a href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip"><b>Download</b></a> ·
+  <a href="https://aicreatoru.com/tools/rayus-studio"><b>Use it free online</b></a> ·
   <a href="https://aicreatoru.github.io/glide/media/glide-before-after.mp4"><b>Watch the before/after video</b></a>
 </p>
 
@@ -19,6 +20,9 @@ A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes th
   <a href="https://aicreatoru.github.io/glide/media/glide-before-after.mp4"><img src="docs/media/before-after.jpg" alt="A before/after video made by Glide, with the AICreatorU logo. Click to play." width="900"></a><br>
   <sub>Left: the original AI clip. Right: after Glide. Click to play the video.</sub>
 </p>
+
+> **No install?** Glide is also built into [Rayus Studio](https://aicreatoru.com/tools/rayus-studio) on aicreatoru.com.
+> Create a free account at [aicreatoru.com](https://aicreatoru.com), then open Rayus Studio. It's free on videos you make there, and uploaded clips get free runs every day.
 
 ---
 

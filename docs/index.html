@@ -65,6 +65,10 @@
   .lead { color: var(--muted); font-size: clamp(17px, 2vw, 19.5px); max-width: 680px; margin: 0 auto 30px; }
   .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .platforms { color: var(--dim); font-size: 13.5px; margin-top: 16px; }
+  .online { display: inline-flex; align-items: center; gap: 12px; margin-top: 22px; padding: 10px 12px 10px 16px; border-radius: 14px; border: 1px solid rgba(4, 231, 252, .3); background: rgba(4, 231, 252, .06); color: var(--text); text-decoration: none; text-align: left; transition: border-color .15s, background .15s; }
+  .online:hover { border-color: rgba(4, 231, 252, .6); background: rgba(4, 231, 252, .1); }
+  .online small { display: block; color: var(--muted); font-size: 13px; }
+  .online .go { flex: none; font-size: 13.5px; font-weight: 650; padding: 7px 12px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
 
   /* video */
   .demo { margin: 34px auto 0; max-width: 1000px; }
@@ -178,6 +182,7 @@
       <a href="#use">How to use</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/aicreatoru/glide">GitHub</a>
+      <a href="https://aicreatoru.com/tools/rayus-studio">Use online</a>
       <a class="btn primary small" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download</a>
     </div>
   </div>
@@ -195,6 +200,10 @@
     <a class="btn ghost" href="#start">How to set it up</a>
   </div>
   <div class="platforms">Windows · macOS · Linux</div>
+  <a class="online" href="https://aicreatoru.com/tools/rayus-studio">
+    <span><b>No install? Use Glide free online.</b><small>Create a free account on aicreatoru.com, then open Rayus Studio.</small></span>
+    <span class="go">Open Rayus Studio →</span>
+  </a>
 
   <div class="demo">
     <div class="frame">
@@ -459,6 +468,15 @@
         </ul>
       </details>
       <details>
+        <summary>Can I use Glide without installing anything?</summary>
+        <p>Yes. Glide is built into <a href="https://aicreatoru.com/tools/rayus-studio">Rayus Studio</a> on aicreatoru.com:</p>
+        <ul>
+          <li>Create a free account on <a href="https://aicreatoru.com">aicreatoru.com</a>.</li>
+          <li>Open <a href="https://aicreatoru.com/tools/rayus-studio">Rayus Studio</a>, add your clip and choose Glide.</li>
+          <li>It's free on videos you make on aicreatoru.com. Clips you upload get free runs every day.</li>
+        </ul>
+      </details>
+      <details>
         <summary>Which quality and format should I pick?</summary>
         <ul>
           <li><b>Quality: Standard</b> looks the same as your original and keeps files small. Pick <b>High</b> or <b>Max</b> if you'll edit the clip and export it again. Files are about 1.5× and 2× bigger.</li>
@@ -480,7 +498,8 @@
     <h2>Made by AICreatorU</h2>
     <p>Glide is a free tool from AICreatorU, where you can create AI images, video and music in one place.</p>
     <div class="cta">
-      <a class="btn primary" href="https://aicreatoru.com">Create AI video at aicreatoru.com</a>
+      <a class="btn primary" href="https://aicreatoru.com/tools/rayus-studio">Use Glide free online</a>
+      <a class="btn ghost" href="https://aicreatoru.com">Create AI video at aicreatoru.com</a>
       <a class="btn ghost" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download Glide</a>
     </div>
   </div>
