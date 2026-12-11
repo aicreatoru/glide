@@ -157,6 +157,10 @@
   .private { display: inline-flex; align-items: center; gap: 8px; }
   .foot-brand { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .foot-brand img { height: 24px; width: auto; display: block; }
+  .foot-links { display: flex; gap: 10px; flex-wrap: wrap; }
+  .online-note { text-align: center; color: var(--dim); font-size: 13.5px; margin: 22px auto 0; }
+  .online-note a { color: var(--b); text-decoration: none; font-weight: 600; }
+  .online-note a:hover { text-decoration: underline; }
 
   @media (max-width: 760px) {
     header, main, .foot { padding-left: 16px; padding-right: 16px; }
@@ -214,6 +218,7 @@
       <div class="step"><i>2</i><b>Rebuilds the off-beat frames</b><span>Replaces only the frames that land at the wrong moment, using optical flow.</span></div>
       <div class="step"><i>3</i><b>Keeps everything else</b><span>Untouched frames, timing and audio stay exactly as they were.</span></div>
     </div>
+    <p class="online-note">Away from this computer? Glide is also free online in <a href="https://aicreatoru.com/tools/rayus-studio" target="_blank" rel="noopener">Rayus Studio on aicreatoru.com</a>. Just create a free account.</p>
   </section>
 
   <!-- working -->
@@ -311,7 +316,10 @@
       Glide is free and runs on your computer. Your videos stay private.
     </span>
     </div>
-    <a class="cta" href="https://aicreatoru.com" target="_blank" rel="noopener">Create AI video at <span>aicreatoru.com</span> →</a>
+    <div class="foot-links">
+      <a class="cta" href="https://aicreatoru.com/tools/rayus-studio" target="_blank" rel="noopener">Use Glide online in <span>Rayus Studio</span> →</a>
+      <a class="cta" href="https://aicreatoru.com" target="_blank" rel="noopener">Create AI video at <span>aicreatoru.com</span> →</a>
+    </div>
   </div>
 </footer>
 
