@@ -332,7 +332,16 @@
         <div>
           <h3>Download Glide</h3>
           <p><a class="btn primary small" href="https://github.com/aicreatoru/glide/archive/refs/heads/main.zip">Download Glide (.zip)</a></p>
-          <p>Unzip it anywhere you like, for example your Desktop or Documents. You'll get a folder called <code>glide-main</code>.</p>
+          <div data-os="win">
+            <p>Open your <b style="color:var(--text)">Downloads</b> folder, <b style="color:var(--text)">right-click</b> <code>glide-main.zip</code> and choose <b style="color:var(--text)">Extract All…</b> → <b style="color:var(--text)">Extract</b>. You'll get a folder called <code>glide-main</code>, with a second <code>glide-main</code> folder inside it that holds the files.</p>
+            <p class="note">Don't just double-click the .zip: that only shows a preview of what's inside, and Glide can't run from there.</p>
+          </div>
+          <div data-os="mac">
+            <p>Double-click <code>glide-main.zip</code> in your Downloads folder. macOS unzips it into a folder called <code>glide-main</code>.</p>
+          </div>
+          <div data-os="linux">
+            <p>Unzip it anywhere you like, for example with <code>unzip glide-main.zip</code>. You'll get a folder called <code>glide-main</code>.</p>
+          </div>
           <p class="note">Prefer Git? <code>git clone https://github.com/aicreatoru/glide.git</code></p>
         </div>
       </div>
@@ -342,7 +351,8 @@
         <div>
           <h3>Start Glide</h3>
           <div data-os="win">
-            <p>Open the <code>glide-main</code> folder and double-click <b style="color:var(--text)">Glide.bat</b>.</p>
+            <p>Open the <code>glide-main</code> folder, then the <code>glide-main</code> folder inside it, and double-click <b style="color:var(--text)">Glide.bat</b>.</p>
+            <p class="note"><b>Can't see Glide.bat?</b> Windows hides the <code>.bat</code> ending, so it shows up as just <b>Glide</b>. Pick the one whose <b>Type</b> says <b>Windows Batch File</b> (it has a small gear icon).</p>
             <p class="note">If Windows shows "Windows protected your PC", click <b>More info</b> → <b>Run anyway</b>. That appears for any script downloaded from the internet.</p>
           </div>
           <div data-os="mac">
@@ -431,6 +441,15 @@
       <details>
         <summary>How long does it take? Do I need a graphics card?</summary>
         <p>No graphics card is needed. On a typical desktop, Glide takes roughly 3–4 seconds per second of 720p video. Longer or higher-resolution clips take proportionally longer.</p>
+      </details>
+      <details>
+        <summary>I can't find Glide.bat (Windows)</summary>
+        <ul>
+          <li><b>Extract the ZIP first.</b> Right-click <code>glide-main.zip</code> → <b>Extract All…</b> → <b>Extract</b>. Double-clicking the ZIP only opens a preview, and Glide won't run from inside it.</li>
+          <li><b>Look for "Glide", not "Glide.bat".</b> Windows hides file endings, so it appears as <b>Glide</b> with Type <b>Windows Batch File</b> and a gear icon. (Other files called "glide" are a folder and the Mac/Linux launchers.)</li>
+          <li><b>Open the folder inside the folder.</b> Extracting gives you <code>glide-main\glide-main</code>. Glide.bat is in the inner one.</li>
+          <li><b>Blue "Windows protected your PC" box?</b> Click <b>More info</b> → <b>Run anyway</b>. It shows for any script downloaded from the internet.</li>
+        </ul>
       </details>
       <details>
         <summary>It says "Glide needs Python" or "Glide needs FFmpeg"</summary>

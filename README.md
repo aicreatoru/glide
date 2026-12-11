@@ -55,7 +55,9 @@ You need **Python 3.10+** and **FFmpeg**.
 
 Then download Glide (green **Code** button → **Download ZIP**, or `git clone`) and start it:
 
-- **Windows:** double-click **`Glide.bat`**
+- **Windows:** right-click the ZIP → **Extract All**, open `glide-main`, then the `glide-main` folder inside it, and double-click **`Glide.bat`**.
+  Windows hides the `.bat` ending, so look for the file called **Glide** whose type is *Windows Batch File*.
+  If you see "Windows protected your PC", click **More info → Run anyway**.
 - **macOS:** double-click **`Glide.command`** (first time: right-click → Open)
 - **Linux:** run `sh glide.sh`
 
