@@ -2,16 +2,33 @@
 
 from __future__ import annotations
 
+import functools
+import os
+import subprocess
 import time
 from typing import Callable
 
 from .detect import Options, build_plan
 from .metrics import measure_clip
+from .output import ENCODERS
 from .render import render
-from .video import probe
+from .video import FFMPEG, probe
 
 # on_progress(stage, fraction 0..1 over the whole job, detail text)
 ProgressFn = Callable[[str, float, str], None]
+
+
+@functools.lru_cache(maxsize=1)
+def available_encoders() -> frozenset:
+    """Which of ENCODERS this FFmpeg build has (H.265 and NVENC are missing from some builds)."""
+    try:
+        out = subprocess.run([FFMPEG, "-hide_banner", "-encoders"], capture_output=True, text=True,
+                             timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        return frozenset({"libx264"})
+    names = {line.split()[1] for line in out.splitlines() if len(line.split()) > 1}
+    return frozenset(e for e in ENCODERS if e in names)
+
 
 ANALYSE_SHARE = 0.45  # share of the progress bar used by the analysis pass
 
@@ -67,6 +84,9 @@ def smooth_file(input_path: str, output_path: str, *, crf: int = 16, preset: str
     return {
         **base,
         "status": "smoothed",
+        "crf": crf,
+        "encoder": encoder,
+        "bytes": os.path.getsize(output_path),
         "rebuilt": res["interpolated"],
         "hitches_after": res["hitches_after"],
         "jitter_before": round(jb, 4),

@@ -42,6 +42,13 @@ before and after, switch to side by side, and slow playback to ½× or ¼× to s
 Download the smoothed video, or a ready-to-post **before/after video** (both versions side by side,
 labelled, with the AICreatorU logo).
 
+Two output settings sit under the drop zone, and Glide remembers your choice:
+
+| Setting | Options |
+|---|---|
+| **Quality** | **Standard** (default) looks the same as the original. **High** and **Max** keep more detail for clips you'll edit and export again, at about 1.5× and 2× the file size. |
+| **Format** | **H.264** (default) plays everywhere. **H.265** makes files about half the size and plays on phones, Macs, VLC and newer PCs. |
+
 <p align="center"><img src="docs/media/app.png" alt="Glide's results page" width="680"></p>
 
 ## Quick start
@@ -75,10 +82,23 @@ pip install -r requirements.txt
 python -m glide                       # open the app in your browser
 python -m glide clip.mp4              # smooth a file -> clip_glide.mp4
 python -m glide clip.mp4 -o out.mp4   # choose the output path
-python -m glide clip.mp4 --crf 12     # higher quality output (default 16; lower = larger file)
+python -m glide clip.mp4 -q high      # quality: standard (default), high or max
+python -m glide clip.mp4 -f h265      # format: h264 (default) or h265 (about half the file size)
 python -m glide clip.mp4 --compare    # also write clip_glide_before_after.mp4
 python -m glide clip.mp4 --json       # print the result as JSON
 ```
+
+Advanced options:
+
+| Option | Meaning |
+|---|---|
+| `--crf N` | exact quality, 0–51, lower = better and bigger (overrides `-q`; standard 16, high 12, max 10) |
+| `--encoder NAME` | `libx264`, `libx265`, `h264_nvenc` or `hevc_nvenc` (NVIDIA GPU); overrides `-f` |
+| `--preset NAME` | x264/x265 speed, `ultrafast` … `veryslow`; slower = smaller file at the same quality (default `medium`) |
+| `--period N` | force the stutter cadence (2–8 frames per cycle) instead of detecting it |
+
+GPU encoding only speeds up the final encode. Most of the time goes into measuring motion and
+rebuilding frames, which run on the CPU either way.
 
 App options: `--port 8000` to use a fixed port, `--no-browser` to not open a window.
 
@@ -96,7 +116,7 @@ App options: `--port 8000` to use a fixed port, `--no-browser` to not open a win
 - **Cadence.** Inside each shot, Glide measures how far each frame moves and finds the repeating pattern (period 2–8 frames). Shots with steady motion, intentional limited animation, or too little motion to measure are left as they are.
 - **Retiming.** The cadence gives the true moment each frame shows. Frames close to an even grid are copied; the rest are synthesised from their two neighbours with bidirectional DIS optical flow and occlusion-aware blending.
 - **Quality gates.** Before rendering, frames with motion too large or too ambiguous to interpolate are kept as they were. After rendering, each new frame is checked again, and any that don't sit cleanly between their neighbours are replaced by the nearest original.
-- **Output.** H.264 (x264, CRF 16 by default) with the original audio, frame rate and colour tags copied over. 10-bit sources stay 10-bit.
+- **Output.** H.264 (x264, CRF 16 by default) or H.265, with the original audio, frame rate and colour tags copied over. 10-bit sources stay 10-bit.
 
 ## Project layout
 
@@ -105,6 +125,7 @@ glide/
   __main__.py   app + command line entry point
   server.py     local web server (127.0.0.1 only)
   pipeline.py   analyse -> plan -> render, with progress
+  output.py     quality and format presets shared by the app and command line
   video.py      ffprobe / ffmpeg decoding and encoding
   metrics.py    per-frame motion and colour measurements
   detect.py     cuts, freezes, cadence and the retiming plan

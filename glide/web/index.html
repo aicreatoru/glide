@@ -70,6 +70,12 @@
   .drop .btn { margin-top: 22px; }
   .formats { font-size: 12.5px; color: var(--dim); margin-top: 14px !important; }
 
+  .opts { max-width: 760px; margin: 18px auto 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 22px; }
+  .opt { display: flex; align-items: center; gap: 10px; }
+  .opt-k { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .seg button:disabled { opacity: .4; cursor: not-allowed; }
+  .opt-hint { flex-basis: 100%; text-align: center; margin: 0; color: var(--dim); font-size: 13px; min-height: 1.55em; }
+  .meta { font-size: 13px; font-weight: 500; color: var(--muted); }
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 760px; margin: 26px auto 0; }
   .step { padding: 16px 18px; border: 1px solid var(--line); border-radius: 14px; background: rgba(18, 20, 26, .6); }
   .step b { display: block; font-size: 14px; margin-bottom: 4px; }
@@ -192,6 +198,17 @@
       <p class="formats">MP4, MOV, MKV, WebM or AVI · processed on this computer, never uploaded anywhere</p>
       <input id="file" type="file" accept="video/*,.mkv" hidden>
     </div>
+    <div class="opts" id="opts" aria-label="Output settings">
+      <div class="opt">
+        <span class="opt-k" id="ql">Quality</span>
+        <div class="seg" id="o-quality" role="group" aria-labelledby="ql"><button data-v="standard" class="on" type="button">Standard</button><button data-v="high" type="button">High</button><button data-v="max" type="button">Max</button></div>
+      </div>
+      <div class="opt">
+        <span class="opt-k" id="fl">Format</span>
+        <div class="seg" id="o-format" role="group" aria-labelledby="fl"><button data-v="h264" class="on" type="button">H.264</button><button data-v="h265" type="button">H.265</button></div>
+      </div>
+      <p class="opt-hint" id="o-hint"></p>
+    </div>
     <div class="steps">
       <div class="step"><i>1</i><b>Measures the motion</b><span>Tracks movement frame by frame and finds the rhythm of the stutter.</span></div>
       <div class="step"><i>2</i><b>Rebuilds the off-beat frames</b><span>Replaces only the frames that land at the wrong moment, using optical flow.</span></div>
@@ -215,7 +232,7 @@
   <!-- result -->
   <section id="result" class="card result hidden">
     <div class="result-head">
-      <h2>Your video is smoother <span class="badge">Done</span></h2>
+      <h2>Your video is smoother <span class="badge">Done</span> <span class="meta" id="r-meta"></span></h2>
       <div class="actions">
         <button class="btn ghost" id="again" type="button">Smooth another</button>
         <a class="btn primary" id="download" href="#" download>
@@ -251,7 +268,7 @@
       <div class="stat"><div class="v" id="s-jitter">0%</div><div class="k">less jitter</div></div>
       <div class="stat"><div class="v" id="s-time">0s</div><div class="k">processing time</div></div>
     </div>
-    <div class="tip">Tip: drag across the video to compare, and try ¼× speed to see the difference clearly.</div>
+    <div class="tip" id="tip">Tip: drag across the video to compare, and try ¼× speed to see the difference clearly.</div>
     <div class="share" id="share">
       <div class="share-head">
         <div>
@@ -307,11 +324,51 @@
 
   // ---- health ---------------------------------------------------------------------------------
   fetch("/api/health").then(r => r.json()).then(h => {
+    const hevc = $("o-format").querySelector('[data-v="h265"]');
+    if (h.ok && !(h.formats || []).includes("h265")) {
+      hevc.disabled = true;
+      hevc.title = "Your FFmpeg can't make H.265 files. Install a full FFmpeg build to use it.";
+      if (opt.format === "h265") setOpt("format", "h264");
+    }
     if (!h.ok) {
       $("banner").textContent = "Glide can't process videos yet: " + h.error + ". See the README for setup.";
       $("banner").classList.remove("hidden");
     }
   }).catch(() => {});
+
+  // ---- output settings ------------------------------------------------------------------------
+  const QUALITY = {
+    standard: ["Standard", "Looks the same as your original, at a sensible file size."],
+    high: ["High", "Extra headroom if you'll edit and export it again. Files about 1.5× the size of Standard."],
+    max: ["Max", "Highest quality, for editing workflows. Files about 2× the size of Standard."],
+  };
+  const FORMAT = {
+    h264: ["H.264", "H.264 plays everywhere."],
+    h265: ["H.265", "H.265 makes files about half the size of H.264 and plays on phones, Macs, VLC and newer PCs."],
+  };
+  const canHevc = ["hvc1.1.6.L93.B0", "hev1.1.6.L93.B0"].some(c => document.createElement("video").canPlayType('video/mp4; codecs="' + c + '"'));
+  const TIP = $("tip").textContent;
+  const opt = { quality: "standard", format: "h264" };
+  try {
+    const q = localStorage.getItem("glide.quality"), f = localStorage.getItem("glide.format");
+    if (QUALITY[q]) opt.quality = q;
+    if (FORMAT[f]) opt.format = f;
+  } catch (_) {}
+  function showOpts() {
+    $("o-quality").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === opt.quality));
+    $("o-format").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === opt.format));
+    let hint = QUALITY[opt.quality][1] + " " + FORMAT[opt.format][1];
+    if (opt.format === "h265" && !canHevc) hint += " This browser can't play H.265, so the preview here will be blank, but the download is fine.";
+    $("o-hint").textContent = hint;
+  }
+  function setOpt(key, v) {
+    opt[key] = v;
+    try { localStorage.setItem("glide." + key, v); } catch (_) {}
+    showOpts();
+  }
+  $("o-quality").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setOpt("quality", b.dataset.v); });
+  $("o-format").addEventListener("click", e => { const b = e.target.closest("button"); if (b && !b.disabled) setOpt("format", b.dataset.v); });
+  showOpts();
 
   // ---- choose / drop --------------------------------------------------------------------------
   const drop = $("drop"), input = $("file");
@@ -345,6 +402,8 @@
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/jobs");
     xhr.setRequestHeader("X-Filename", encodeURIComponent(file.name));
+    xhr.setRequestHeader("X-Quality", opt.quality);
+    xhr.setRequestHeader("X-Format", opt.format);
     xhr.upload.onprogress = e => { if (e.lengthComputable) setProgress(0.05 * e.loaded / e.total, "Uploading " + Math.round(100 * e.loaded / e.total) + "%"); };
     xhr.onload = () => {
       let body = {};
@@ -394,6 +453,9 @@
     $("s-hitch").textContent = Math.max(0, r.hitches_before - r.hitches_after);
     $("s-jitter").textContent = Math.max(0, r.jitter_reduction) + "%";
     $("s-time").textContent = r.seconds < 60 ? r.seconds.toFixed(0) + "s" : fmt(r.seconds);
+    const q = QUALITY[job.quality], f = FORMAT[job.format];
+    $("r-meta").textContent = [q && q[0], f && f[0], r.bytes ? (r.bytes / 1e6).toFixed(1) + " MB" : ""].filter(Boolean).join(" · ");
+    $("tip").textContent = TIP;
     viewer.style.aspectRatio = r.width + " / " + r.height;
     setPos(50);
     show("result");
@@ -436,6 +498,9 @@
   va.addEventListener("timeupdate", showTime);
   va.addEventListener("seeked", showTime);
   va.addEventListener("loadedmetadata", showTime);
+  va.addEventListener("error", () => {
+    if (va.getAttribute("src")) $("tip").textContent = "This browser can't play this video format, so the preview is blank. Your download plays fine in VLC, on phones and in video editors.";
+  });
 
   $("play").addEventListener("click", () => setPaused(!va.paused ? true : false));
   $("seek").addEventListener("input", e => {

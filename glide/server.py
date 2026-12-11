@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote
 
 from . import __version__
+from .output import FORMATS, QUALITY
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 MAX_UPLOAD_BYTES = int(os.environ.get("GLIDE_MAX_UPLOAD_MB", "4096")) * 1024 * 1024
@@ -54,14 +55,15 @@ class Jobs:
         self.busy = False
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def create(self, name: str) -> tuple[str, str]:
+    def create(self, name: str, quality: str = "standard", fmt: str = "h264") -> tuple[str, str]:
         jid = uuid.uuid4().hex
         folder = os.path.join(self.root, jid)
         os.makedirs(folder)
         ext = os.path.splitext(name)[1].lower()
         src = os.path.join(folder, "original" + (ext if ext in VIDEO_EXT else ".mp4"))
         with self.lock:
-            self.jobs[jid] = {"id": jid, "name": name, "state": "uploading", "progress": 0.0,
+            self.jobs[jid] = {"id": jid, "name": name, "quality": quality, "format": fmt,
+                              "state": "uploading", "progress": 0.0,
                               "detail": "Uploading", "folder": folder, "source": src,
                               "output": os.path.join(folder, "glide.mp4"),
                               "comparison": os.path.join(folder, "compare.mp4"), "result": None, "error": None}
@@ -98,7 +100,8 @@ class Jobs:
                     self.update(jid, state=stage if stage != "done" else "finishing", progress=SMOOTH_SHARE * frac,
                                 detail=detail)
 
-                result = smooth_file(job["source"], job["output"], on_progress=progress)
+                result = smooth_file(job["source"], job["output"], crf=QUALITY[job["quality"]],
+                                     encoder=FORMATS[job["format"]], on_progress=progress)
                 result["comparison"] = False
                 if result["status"] == "smoothed":
                     self.update(jid, state="comparing", progress=SMOOTH_SHARE, detail="Making your before/after video")
@@ -201,7 +204,8 @@ def make_handler(jobs: Jobs, health: dict):
                 return self._error(HTTPStatus.NOT_FOUND, "No such job")
             what = m.group(2)
             if what is None:
-                public = {k: job[k] for k in ("id", "name", "state", "progress", "detail", "result", "error")}
+                public = {k: job[k] for k in ("id", "name", "quality", "format", "state", "progress", "detail",
+                                              "result", "error")}
                 return self._json(public)
             if what == "original":
                 return self._file(job["source"], "video/mp4")
@@ -232,7 +236,16 @@ def make_handler(jobs: Jobs, health: dict):
             name = os.path.basename(unquote(self.headers.get("X-Filename", "video.mp4")))[:200] or "video.mp4"
             if os.path.splitext(name)[1].lower() not in VIDEO_EXT:
                 return self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "Choose an MP4, MOV, MKV, WebM or AVI video")
-            jid, dest = jobs.create(name)
+            quality = (self.headers.get("X-Quality") or "standard").lower()
+            fmt = (self.headers.get("X-Format") or "h264").lower()
+            if quality not in QUALITY:
+                return self._error(HTTPStatus.BAD_REQUEST, "Unknown quality setting")
+            if fmt not in FORMATS:
+                return self._error(HTTPStatus.BAD_REQUEST, "Unknown format setting")
+            if fmt not in health.get("formats", ()):
+                return self._error(HTTPStatus.BAD_REQUEST, "This computer's FFmpeg can't make " + fmt.upper()
+                                   + " files. Choose H.264, or install a full FFmpeg build.")
+            jid, dest = jobs.create(name, quality, fmt)
             try:
                 left = length
                 with open(dest, "wb") as f:
@@ -256,9 +269,12 @@ def check_tools() -> dict:
         from . import video  # noqa: F401  (resolves ffmpeg / ffprobe)
         import cv2  # noqa: F401
         import numpy  # noqa: F401
-        return {"ok": True, "error": None, "version": __version__}
+        from .pipeline import available_encoders
+        have = available_encoders()
+        formats = [f for f, enc in FORMATS.items() if enc in have]
+        return {"ok": True, "error": None, "version": __version__, "formats": formats}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": str(exc), "version": __version__}
+        return {"ok": False, "error": str(exc), "version": __version__, "formats": []}
 
 
 def serve(port: int = 0, open_browser: bool = True) -> int:
