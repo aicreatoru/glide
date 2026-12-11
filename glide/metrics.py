@@ -134,13 +134,13 @@ class ClipMetrics:
     flatness: list
 
 
-def measure_clip(path: str, width: int, height: int, progress=None) -> ClipMetrics:
+def measure_clip(path: str, width: int, height: int, progress=None, vf_prefix: str = "") -> ClipMetrics:
     from .video import iter_rgb_small
 
     w, h = analysis_size(width, height)
     m = ClipMetrics([], [], [], [], [], [])
     prev_g = prev_h = None
-    for i, rgb in enumerate(iter_rgb_small(path, w, h)):
+    for i, rgb in enumerate(iter_rgb_small(path, w, h, vf_prefix)):
         g = to_gray(rgb)
         hist = hsv_hist(rgb)
         m.flatness.append(flatness(g))

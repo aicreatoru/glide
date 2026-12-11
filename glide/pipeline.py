@@ -12,7 +12,7 @@ from .detect import Options, build_plan
 from .metrics import measure_clip
 from .output import ENCODERS
 from .render import render
-from .video import FFMPEG, probe
+from .video import FFMPEG, fps_filter, probe
 
 # on_progress(stage, fraction 0..1 over the whole job, detail text)
 ProgressFn = Callable[[str, float, str], None]
@@ -50,7 +50,7 @@ def smooth_file(input_path: str, output_path: str, *, crf: int = 16, preset: str
     def on_frame(i: int):
         report("analysing", ANALYSE_SHARE * min(1.0, i / total), f"Measuring motion ({i}/{total} frames)")
 
-    m = measure_clip(input_path, info.width, info.height, progress=on_frame)
+    m = measure_clip(input_path, info.width, info.height, progress=on_frame, vf_prefix=fps_filter(info))
     opts = Options()
     plan = build_plan(m, opts, force_period=period)
     summary = plan.summary()

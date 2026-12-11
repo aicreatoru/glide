@@ -112,6 +112,7 @@ App options: `--port 8000` to use a fixed port, `--no-browser` to not open a win
 
 ## How it works, in more detail
 
+- **Frame timing.** Glide reads every frame's timestamp first. Clips whose frames aren't evenly spaced (browser and screen recordings, WebM files, some phone videos) are resampled to an even frame rate, so picture and audio stay in sync.
 - **Shots.** Scene cuts are found from three signals (luma difference, colour-histogram distance, and how badly optical flow explains the next frame), so the cadence is measured per shot and nothing is blended across a cut. Held frames of three or more are treated as deliberate freezes.
 - **Cadence.** Inside each shot, Glide measures how far each frame moves and finds the repeating pattern (period 2–8 frames). Shots with steady motion, intentional limited animation, or too little motion to measure are left as they are.
 - **Retiming.** The cadence gives the true moment each frame shows. Frames close to an even grid are copied; the rest are synthesised from their two neighbours with bidirectional DIS optical flow and occlusion-aware blending.

@@ -44,10 +44,69 @@ class ClipInfo:
     color_transfer: str | None
     color_space: str | None
     color_range: str | None
+    vfr: bool = False  # frames are not evenly spaced: decode through an fps filter onto an even grid
 
     @property
     def fps(self) -> float:
         return self.fps_num / self.fps_den
+
+
+# Common frame rates; a measured rate within 1.5% of one of these is snapped to it.
+STANDARD_RATES = [Fraction(r) for r in ("12", "15", "24000/1001", "24", "25", "30000/1001", "30", "48", "50",
+                                        "60000/1001", "60", "120")]
+
+
+def _rate(text) -> Fraction | None:
+    try:
+        r = Fraction(str(text))
+    except (ValueError, ZeroDivisionError):
+        return None
+    return r if 0 < r <= 1000 else None
+
+
+def _snap(fps: float, tolerance: float = 0.015) -> Fraction:
+    best = min(STANDARD_RATES, key=lambda r: abs(float(r) - fps))
+    if abs(float(best) - fps) <= tolerance * fps:
+        return best
+    return Fraction(round(fps * 1000), 1000).limit_denominator(1001)
+
+
+def _frame_times(path: str) -> list[float]:
+    """Presentation times of every video frame, read from the container (no decoding)."""
+    out = subprocess.run([FFPROBE, "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+                          "-of", "csv=p=0", path], capture_output=True, text=True).stdout
+    times = []
+    for line in out.split():
+        try:
+            times.append(float(line.strip().strip(",")))
+        except ValueError:
+            pass
+    return sorted(times)
+
+
+def _measure_timing(path: str) -> tuple[Fraction, int, bool] | None:
+    """(frame rate, frame count, variable?) from the real frame timestamps, or None if unmeasurable."""
+    t = np.array(_frame_times(path))
+    if len(t) < 3:
+        return None
+    d = np.diff(t)
+    d = d[d > 1e-6]
+    if not len(d):
+        return None
+    med = float(np.median(d))
+    steady = np.abs(d - med) <= 0.2 * med
+    # Average frame interval over the whole clip, counting a gap as the frames it skipped. Not the
+    # median: millisecond timestamps (WebM) alternate 41 and 42 ms at 24 fps.
+    slots = np.maximum(1, np.round(d / med))
+    fps = float(slots.sum() / d.sum())
+    irregular = 1.0 - float(np.mean(steady))
+    span, expected = t[-1] - t[0], (len(t) - 1) * med
+    gaps = abs(span - expected) > 0.01 * span
+    vfr = irregular > 0.05 or gaps
+    # an uneven clip has no exact rate of its own, so a nearby standard rate is the better output
+    rate = _snap(fps, 0.05 if vfr else 0.015)
+    count = int(round((span + med) * float(rate))) if vfr else len(t)
+    return rate, count, vfr
 
 
 def probe(path: str) -> ClipInfo:
@@ -60,10 +119,20 @@ def probe(path: str) -> ClipInfo:
     if v is None:
         raise RuntimeError("no video stream in this file")
     a = next((s for s in data["streams"] if s["codec_type"] == "audio"), None)
-    rate = Fraction(v.get("avg_frame_rate") or v.get("r_frame_rate") or "24/1")
-    if rate == 0:
-        rate = Fraction(v.get("r_frame_rate", "24/1"))
+    avg, nominal = _rate(v.get("avg_frame_rate")), _rate(v.get("r_frame_rate"))
+    rate = avg or nominal or Fraction(24)
     nb = int(v.get("nb_frames") or 0)
+    vfr = False
+    # Browser and screen recordings (WebM from MediaRecorder, phone clips) often carry no usable
+    # frame rate, or a header rate that hides uneven frame spacing, so the real timestamps are
+    # always checked (container only, no decoding). Uneven clips are resampled onto an even grid
+    # at their typical rate so picture and audio stay in sync.
+    timing = _measure_timing(path)
+    if timing:
+        measured, count, vfr = timing
+        nb = count
+        if vfr or avg is None or abs(float(avg) - float(measured)) > 0.015 * float(measured):
+            rate = measured
     if not nb:
         dur = float(v.get("duration") or data["format"].get("duration") or 0)
         nb = int(round(dur * float(rate)))
@@ -81,8 +150,13 @@ def probe(path: str) -> ClipInfo:
         pix_fmt=pix, bit_depth=depth, codec=v.get("codec_name", "?"), bit_rate=br,
         has_audio=a is not None, audio_codec=a.get("codec_name") if a else None,
         color_primaries=tag("color_primaries"), color_transfer=tag("color_transfer"),
-        color_space=tag("color_space"), color_range=tag("color_range"),
+        color_space=tag("color_space"), color_range=tag("color_range"), vfr=vfr,
     )
+
+
+def fps_filter(info: ClipInfo) -> str:
+    """Filter prefix that puts a variable-rate clip's frames on an even grid (empty for normal clips)."""
+    return f"fps={info.fps_num}/{info.fps_den}," if info.vfr else ""
 
 
 def _read_exact(stream, n: int) -> bytes | None:
@@ -95,10 +169,10 @@ def _read_exact(stream, n: int) -> bytes | None:
     return bytes(buf)
 
 
-def iter_rgb_small(path: str, width: int, height: int):
+def iter_rgb_small(path: str, width: int, height: int, vf_prefix: str = ""):
     """Yield RGB24 frames downscaled to (width, height) for analysis."""
     args = [FFMPEG, "-v", "error", "-i", path, "-map", "0:v:0",
-            "-vf", f"scale={width}:{height}:flags=area,format=rgb24",
+            "-vf", f"{vf_prefix}scale={width}:{height}:flags=area,format=rgb24",
             "-fps_mode", "passthrough", "-f", "rawvideo", "pipe:1"]
     n = width * height * 3
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -126,7 +200,7 @@ class YUVFrame:
 class YUVReader:
     """Sequential full-resolution planar YUV 4:2:0 reader (8- or 10-bit)."""
 
-    def __init__(self, path: str, width: int, height: int, ten_bit: bool):
+    def __init__(self, path: str, width: int, height: int, ten_bit: bool, vf_prefix: str = ""):
         self.w, self.h, self.ten = width, height, ten_bit
         self.dtype = np.uint16 if ten_bit else np.uint8
         self.pix = "yuv420p10le" if ten_bit else "yuv420p"
@@ -135,7 +209,7 @@ class YUVReader:
         self.ysz = width * height * bpp
         self.csz = self.cw * self.ch * bpp
         args = [FFMPEG, "-v", "error", "-i", path, "-map", "0:v:0",
-                "-vf", f"scale={width}:{height}:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format={self.pix}",
+                "-vf", f"{vf_prefix}scale={width}:{height}:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format={self.pix}",
                 "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", self.pix, "pipe:1"]
         self.proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 

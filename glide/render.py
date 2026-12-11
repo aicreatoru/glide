@@ -10,7 +10,7 @@ import numpy as np
 from .detect import Options, Plan, evaluate, frame_acceptable
 from .interp import ENGINES
 from .metrics import analysis_size, flow_stats
-from .video import ClipInfo, YUVFrame, YUVReader, YUVWriter
+from .video import ClipInfo, YUVFrame, YUVReader, YUVWriter, fps_filter
 
 
 def _small_luma(f: YUVFrame, w: int, h: int) -> np.ndarray:
@@ -31,7 +31,7 @@ def render(info: ClipInfo, plan: Plan, out_path: str, opts: Options, engine: str
         for src in ((en[1], en[2]) if en[0] == "mix" else (en[1],)):
             last_used[src] = max(last_used.get(src, -1), oi)
 
-    reader = YUVReader(info.path, info.width, info.height, ten)
+    reader = YUVReader(info.path, info.width, info.height, ten, fps_filter(info))
     writer = YUVWriter(info, out_path, ten, crf=crf, preset=preset, encoder=encoder)
     cache: dict[int, YUVFrame] = {}
     next_idx, eof = 0, False

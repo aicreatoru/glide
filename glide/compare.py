@@ -8,7 +8,7 @@ import re
 import subprocess
 from typing import Callable
 
-from .video import FFMPEG, probe
+from .video import FFMPEG, fps_filter, probe
 
 LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "aicreatoru-logo.png")
 MAX_PANEL_W = 960  # each half is scaled down to at most this width
@@ -74,7 +74,7 @@ def make_comparison(original: str, smoothed: str, out_path: str,
     retag = f",setparams={':'.join(tags)}" if tags else ""
 
     graph = (
-        f"[0:v]scale={pw}:{ph}:flags=lanczos,setsar=1,format=yuv420p[a];"
+        f"[0:v]{fps_filter(info)}scale={pw}:{ph}:flags=lanczos,setsar=1,format=yuv420p[a];"
         f"[1:v]scale={pw}:{ph}:flags=lanczos,setsar=1,format=yuv420p[b];"
         f"[a]pad={pw + GAP}:{ph}:0:0:color={BG}[a2];"
         f"[a2][b]hstack=inputs=2[s];"
