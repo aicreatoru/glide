@@ -163,6 +163,11 @@ class YUVWriter:
     def __init__(self, info: ClipInfo, out_path: str, ten_bit: bool, crf: int = 14,
                  preset: str = "medium", encoder: str = "libx264"):
         pix = "yuv420p10le" if ten_bit else "yuv420p"
+        # The source's colour description is given twice. On the raw input it tags the frames we
+        # pipe in (they are the source's own, unconverted pixels). Recent FFmpeg (e.g. 8.0) sets
+        # the encoder's colour from the frames and treats -colorspace / -color_range on the output
+        # as a conversion target, so untagged frames came out with unknown primaries and transfer,
+        # re-matrixed as if they were BT.601. On the output it sets the encoder for older FFmpeg.
         color = []
         for flag, val in (("-color_primaries", info.color_primaries), ("-color_trc", info.color_transfer),
                           ("-colorspace", info.color_space), ("-color_range", info.color_range)):
@@ -182,7 +187,7 @@ class YUVWriter:
             venc = ["-c:v", encoder, "-preset", "p6", "-rc", "vbr", "-cq", str(crf + 4), "-b:v", "0", "-pix_fmt", pix]
         args = [FFMPEG, "-v", "error", "-y",
                 "-f", "rawvideo", "-pix_fmt", pix, "-s", f"{info.width}x{info.height}",
-                "-r", f"{info.fps_num}/{info.fps_den}", "-i", "pipe:0",
+                "-r", f"{info.fps_num}/{info.fps_den}", *color, "-i", "pipe:0",
                 "-i", info.path, "-map", "0:v:0", *audio, *venc, *color,
                 "-movflags", "+faststart", out_path]
         self.proc = subprocess.Popen(args, stdin=subprocess.PIPE, stderr=subprocess.PIPE)

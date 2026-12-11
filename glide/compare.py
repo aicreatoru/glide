@@ -67,6 +67,11 @@ def make_comparison(original: str, smoothed: str, out_path: str,
     logo_h = _even(bar * 0.56)
     font = _font()
     width = 2 * pw + GAP
+    # hstack makes new frames that keep the colour matrix and range but lose the primaries and
+    # transfer, and the encoder takes those from the frames, so put the source's back at the end.
+    tags = [f"{k}={v}" for k, v in (("color_primaries", info.color_primaries),
+                                     ("color_trc", info.color_transfer)) if v]
+    retag = f",setparams={':'.join(tags)}" if tags else ""
 
     graph = (
         f"[0:v]scale={pw}:{ph}:flags=lanczos,setsar=1,format=yuv420p[a];"
@@ -80,7 +85,7 @@ def make_comparison(original: str, smoothed: str, out_path: str,
                 color="0xd6d9e2")
         + "[c];"
         f"[2:v]scale=-2:{logo_h}:flags=lanczos,format=rgba[logo];"
-        f"[c][logo]overlay=24:{ph}+({bar}-{logo_h})/2:format=auto,format=yuv420p[out]"
+        f"[c][logo]overlay=24:{ph}+({bar}-{logo_h})/2:format=auto,format=yuv420p{retag}[out]"
     )
     cmd = [FFMPEG, "-hide_banner", "-v", "error", "-y", "-progress", "pipe:1", "-nostats",
            "-i", original, "-i", smoothed, "-i", LOGO,
