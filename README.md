@@ -7,7 +7,7 @@
 <h1 align="center">Glide</h1>
 
 <p align="center"><b>Make choppy AI video glide.</b><br>
-A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes the stutter from AI-generated clips.</p>
+A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes the stutter from Happy Wan and other AI-generated clips.</p>
 
 <p align="center">
   <a href="https://aicreatoru.github.io/glide/"><b>Website &amp; step-by-step guide</b></a> ·
@@ -26,8 +26,9 @@ A free tool from <a href="https://aicreatoru.com">AICreatorU</a> that removes th
 
 ---
 
-Many AI video generators produce motion with an uneven rhythm: one frame barely moves, the next jumps
-twice as far, and the pattern repeats every few frames. On screen it reads as a small, constant stutter.
+Many AI video generators, Happy Wan (HappyWan) especially, produce motion with an uneven rhythm: one
+frame barely moves, the next jumps twice as far, and the pattern repeats every few frames (every 4th
+frame on Happy Wan). On screen it reads as a small, constant stutter.
 
 Glide fixes that without regenerating your video:
 
@@ -116,6 +117,7 @@ App options: `--port 8000` to use a fixed port, `--no-browser` to not open a win
 
 ## How it works, in more detail
 
+- **Portrait and rotated video.** 9:16 clips are analysed at the same scale as landscape ones, and phone videos with a rotation flag come out upright.
 - **Frame timing.** Glide reads every frame's timestamp first. Clips whose frames aren't evenly spaced (browser and screen recordings, WebM files, some phone videos) are resampled to an even frame rate, so picture and audio stay in sync.
 - **Shots.** Scene cuts are found from three signals (luma difference, colour-histogram distance, and how badly optical flow explains the next frame), so the cadence is measured per shot and nothing is blended across a cut. Held frames of three or more are treated as deliberate freezes.
 - **Cadence.** Inside each shot, Glide measures how far each frame moves and finds the repeating pattern (period 2–8 frames). Shots with steady motion, intentional limited animation, or too little motion to measure are left as they are.

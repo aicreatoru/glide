@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import shutil
@@ -24,6 +25,29 @@ def find_binary(name: str) -> str:
 
 FFMPEG = find_binary("ffmpeg")
 FFPROBE = find_binary("ffprobe")
+
+
+@functools.lru_cache(maxsize=1)
+def passthrough() -> list[str]:
+    """Decode flags that hand over every frame as-is. FFmpeg 5.1+ calls it -fps_mode; 4.4 (e.g. Ubuntu
+    22.04's apt package) only has -vsync, which newer releases are removing."""
+    try:
+        help_text = subprocess.run([FFMPEG, "-hide_banner", "-h", "long"], capture_output=True, text=True,
+                                   timeout=20).stdout
+    except (OSError, subprocess.SubprocessError):
+        help_text = ""
+    return ["-fps_mode", "passthrough"] if "fps_mode" in help_text else ["-vsync", "0"]
+
+
+def _rotation(stream: dict) -> int:
+    """Display rotation in degrees (phones store portrait video sideways plus a rotation flag)."""
+    for sd in stream.get("side_data_list") or []:
+        if isinstance(sd, dict) and isinstance(sd.get("rotation"), (int, float)):
+            return int(sd["rotation"]) % 360
+    try:
+        return int(float((stream.get("tags") or {}).get("rotate", 0))) % 360
+    except ValueError:
+        return 0
 
 
 @dataclass
@@ -144,8 +168,14 @@ def probe(path: str) -> ClipInfo:
         val = v.get(k)
         return None if val in (None, "unknown", "reserved") else val
 
+    # FFmpeg turns rotated video upright while decoding, so a 90/270 degree clip arrives with its
+    # width and height swapped. Read it that way, or every frame is squashed into the wrong shape.
+    width, height = int(v["width"]), int(v["height"])
+    if _rotation(v) in (90, 270):
+        width, height = height, width
+
     return ClipInfo(
-        path=path, width=int(v["width"]) & ~1, height=int(v["height"]) & ~1,
+        path=path, width=width & ~1, height=height & ~1,
         fps_num=rate.numerator, fps_den=rate.denominator, frame_count=nb,
         pix_fmt=pix, bit_depth=depth, codec=v.get("codec_name", "?"), bit_rate=br,
         has_audio=a is not None, audio_codec=a.get("codec_name") if a else None,
@@ -173,7 +203,7 @@ def iter_rgb_small(path: str, width: int, height: int, vf_prefix: str = ""):
     """Yield RGB24 frames downscaled to (width, height) for analysis."""
     args = [FFMPEG, "-v", "error", "-i", path, "-map", "0:v:0",
             "-vf", f"{vf_prefix}scale={width}:{height}:flags=area,format=rgb24",
-            "-fps_mode", "passthrough", "-f", "rawvideo", "pipe:1"]
+            *passthrough(), "-f", "rawvideo", "pipe:1"]
     n = width * height * 3
     proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     try:
@@ -210,7 +240,7 @@ class YUVReader:
         self.csz = self.cw * self.ch * bpp
         args = [FFMPEG, "-v", "error", "-i", path, "-map", "0:v:0",
                 "-vf", f"{vf_prefix}scale={width}:{height}:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format={self.pix}",
-                "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", self.pix, "pipe:1"]
+                *passthrough(), "-f", "rawvideo", "-pix_fmt", self.pix, "pipe:1"]
         self.proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
 
     def read(self) -> YUVFrame | None:

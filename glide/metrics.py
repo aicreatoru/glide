@@ -119,8 +119,12 @@ def flow_stats(a: np.ndarray, b: np.ndarray) -> FlowStats:
 
 
 def analysis_size(width: int, height: int) -> tuple[int, int]:
-    w = max(2, min(ANALYSIS_WIDTH, width) & ~1)
-    h = max(2, round(height * w / max(1, width)) & ~1)
+    """Analysis resolution: the long side at most ANALYSIS_WIDTH. Motion limits (Options.max_mix_motion
+    and friends) are in analysis pixels, so a portrait clip must be scaled like the same clip in
+    landscape; scaling by width alone made 9:16 motion look ~1.8x larger and blocked most fixes."""
+    scale = min(1.0, ANALYSIS_WIDTH / max(1, width, height))
+    w = max(2, round(width * scale) & ~1)
+    h = max(2, round(height * scale) & ~1)
     return w, h
 
 
